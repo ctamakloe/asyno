@@ -1,13 +1,15 @@
-// Command asyno configures programmable USB buttons from macOS.
+// Command asyno configures programmable USB buttons.
 package main
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"os"
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"syscall"
 
 	"asyno/internal/application"
@@ -43,6 +45,19 @@ func main() {
 			}
 			return application.New(store, drivers...)
 		},
-		OpenBrowser: func(url string) error { return exec.Command("open", url).Start() },
+		OpenBrowser: openBrowser,
 	}))
+}
+
+// openBrowser launches the user's default browser. Only macOS talks to hardware today,
+// but opening a URL is the one OS-specific thing outside the HID transport, so keep the
+// other platforms' equivalents here.
+func openBrowser(url string) error {
+	switch runtime.GOOS {
+	case "darwin":
+		return exec.Command("open", url).Start()
+	case "linux":
+		return exec.Command("xdg-open", url).Start()
+	}
+	return fmt.Errorf("don't know how to open a browser on %s", runtime.GOOS)
 }

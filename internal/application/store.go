@@ -57,7 +57,8 @@ type FileStore struct {
 	mu   sync.Mutex
 }
 
-// DefaultStorePath is ~/Library/Application Support/Asyno/bindings.json on macOS.
+// DefaultStorePath is <user config dir>/Asyno/bindings.json:
+// ~/Library/Application Support/Asyno/bindings.json on macOS.
 func DefaultStorePath() (string, error) {
 	dir, err := os.UserConfigDir()
 	if err != nil {

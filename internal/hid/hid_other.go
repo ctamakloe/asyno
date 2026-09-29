@@ -3,7 +3,9 @@
 package hid
 
 // System returns a transport that reports ErrUnsupportedPlatform. Asyno's only native
-// transport today is macOS IOKit (hid_darwin.go), which needs cgo.
+// transport today is macOS IOKit (hid_darwin.go), which needs cgo. A Linux transport
+// (likely hidraw, with udev rules granting access) would sit beside it behind the same
+// Transport interface; nothing above this package would change.
 func System() Transport { return unsupported{} }
 
 type unsupported struct{}

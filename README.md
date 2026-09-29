@@ -13,11 +13,28 @@ $ asyno bind F13
 A typical use is a push-to-talk dictation button: bind **F13** and set it as the
 shortcut in your dictation app.
 
+## Platform support
+
+| Platform | Status |
+|---|---|
+| macOS, Apple Silicon (arm64) | **Tested and supported**, with the real 5131:2019 button |
+| macOS, Intel (x86_64) | **Build available, not yet verified on Intel hardware.** The release binary includes an x86_64 slice, but it has never been run. |
+| Linux | **Not currently supported** |
+| Windows | Not currently supported |
+
+Linux is a plausible future platform. Everything above the HID transport (CLI,
+workspace, application logic, the CH552 protocol) is portable Go. The hardware-specific
+code is confined to `internal/hid` (macOS: IOKit/CoreFoundation via cgo), apart from
+small OS switches for opening the browser and the permission hint; the cross-process
+file lock already works on any Unix. A Linux transport would most likely use
+`hidraw`, plus udev rules granting non-root access to the button, behind the same
+`hid.Transport` interface. Nothing for Linux is implemented yet.
+
 ## Supported hardware
 
 | Device | USB ID | Notes |
 |---|---|---|
-| CH552-based single USB button (TabbycatPie/CustomKeyboard firmware protocol) | `5131:2019` | Tested on macOS 26 / Apple M5. Cannot report its current key; Asyno shows the key it last set. |
+| CH552-based single USB button (TabbycatPie/CustomKeyboard firmware protocol) | `5131:2019` | Tested on macOS 26 / Apple M5 (arm64). Cannot report its current key; Asyno shows the key it last set. |
 
 v1 binds **one physical button to one keyboard key**. No macros, modifiers or
 multi-step shortcuts.
@@ -141,7 +158,7 @@ There is intentionally no endpoint for sending raw HID data.
 | No supported button is connected | Plug it in; try another port or cable. |
 | The button didn't answer the configuration handshake | Its firmware may not speak the supported protocol. Nothing was written. If it previously worked, unplug and replug it. |
 | The button didn't confirm the change | Replug and bind again. |
-| macOS refused access | Check System Settings → Privacy & Security → Input Monitoring for your terminal. Asyno normally needs no permission, because it only opens the button's configuration interface. |
+| The operating system refused access | On macOS, check System Settings → Privacy & Security → Input Monitoring for your terminal. Asyno normally needs no permission, because it only opens the button's configuration interface. |
 
 Run any command with `--verbose` to see the protocol trace and underlying error.
 
@@ -231,4 +248,6 @@ end
 Prebuilt bottles, or the release tarball above, can follow once hosting and signing are
 settled.
 
-**Not yet verified:** the x86_64 slice has not been run on an Intel Mac.
+**Support status:** the arm64 slice is tested with real hardware. The x86_64 slice is
+built and signed but has never been run on an Intel Mac, so Intel is "build available,
+not yet verified" (see [Platform support](#platform-support)) until someone does.

@@ -48,7 +48,7 @@ type Driver interface {
 var (
 	ErrUnsupportedPlatform = errors.New("platform not supported")
 	ErrDisconnected        = errors.New("device disconnected")
-	ErrPermission          = errors.New("permission denied by macOS")
+	ErrPermission          = errors.New("permission denied by the operating system")
 	ErrBusy                = errors.New("device in use by another program")
 	ErrOpen                = errors.New("unable to open device")
 	ErrWrite               = errors.New("write failed")

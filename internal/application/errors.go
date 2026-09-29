@@ -2,6 +2,7 @@ package application
 
 import (
 	"errors"
+	"runtime"
 
 	"asyno/internal/devices"
 )
@@ -53,8 +54,8 @@ func fromDeviceError(err error) *Error {
 		e.Code, e.Message = CodeDisconnected, "The button was disconnected."
 		e.Hint = "Reconnect it and try again."
 	case errors.Is(err, devices.ErrPermission):
-		e.Code, e.Message = CodePermission, "macOS refused access to the button."
-		e.Hint = "Check System Settings → Privacy & Security → Input Monitoring for the app running Asyno, then try again."
+		e.Code, e.Message = CodePermission, "The operating system refused access to the button."
+		e.Hint = permissionHint()
 	case errors.Is(err, devices.ErrBusy):
 		e.Code, e.Message = CodeBusy, "The button is busy: another program, or another Asyno command or workspace, is configuring it."
 		e.Hint = "Wait a moment and try again. Close other button configurators if this keeps happening."
@@ -75,4 +76,12 @@ func fromDeviceError(err error) *Error {
 		e.Hint = "Run again with --verbose for details."
 	}
 	return e
+}
+
+// permissionHint is the one platform-specific hint: where the user grants access.
+func permissionHint() string {
+	if runtime.GOOS == "darwin" {
+		return "Check System Settings → Privacy & Security → Input Monitoring for the app running Asyno, then try again."
+	}
+	return "Check that your user account is allowed to access the device, then try again."
 }
