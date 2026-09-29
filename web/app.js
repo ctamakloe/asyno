@@ -1,4 +1,4 @@
-// Asyno workspace. Talks only to the semantic API in internal/server; no dependencies.
+// Acyno workspace. Talks only to the semantic API in internal/server; no dependencies.
 "use strict";
 
 const POLL_MS = 2000;
@@ -28,10 +28,10 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
-// Every API call carries X-Asyno-Request; the server rejects /api requests without it
+// Every API call carries X-Acyno-Request; the server rejects /api requests without it
 // (see internal/server RequestHeader).
 async function api(path, options = {}) {
-  const headers = { "X-Asyno-Request": "1", ...(options.headers || {}) };
+  const headers = { "X-Acyno-Request": "1", ...(options.headers || {}) };
   const res = await fetch(path, { ...options, headers });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw body.error || { message: `Request failed (${res.status}).` };
@@ -69,7 +69,7 @@ function showNotice() {
 }
 
 // KeyboardEvent.code names the physical key, which is what the button sends as a HID
-// usage, independent of keyboard layout. Returns Asyno's canonical key name or null.
+// usage, independent of keyboard layout. Returns Acyno's canonical key name or null.
 const CODE_NAMES = {
   Enter: "Enter", NumpadEnter: "Enter", Escape: "Escape", Tab: "Tab", Space: "Space",
   Backspace: "Backspace", Delete: "Delete", Insert: "Insert", Help: "Insert",
@@ -96,7 +96,7 @@ function keyNameFromEvent(e) {
 }
 
 // An app with a global shortcut on the button's key (FluidVoice did this) consumes the
-// press system-wide, so the browser never sees it. Asyno deliberately doesn't work
+// press system-wide, so the browser never sees it. Acyno deliberately doesn't work
 // around that with keystroke-monitoring permissions; it explains it instead.
 const CONFLICT_HINT =
   "Another app may be using this shortcut. Temporarily disable its key binding and try again.";
@@ -134,7 +134,7 @@ function stopCheck() {
 
 function onCheckKey(e) {
   if (e.repeat) return;
-  // The button sends a plain key: Asyno clears modifiers when binding. So a modified
+  // The button sends a plain key: Acyno clears modifiers when binding. So a modified
   // press can't be the button. It is usually another app acting on it, e.g. a dictation
   // app pasting its transcript with ⌘V after reacting to the button (observed with
   // FluidVoice on F13). Keep waiting, but say what happened.
@@ -158,7 +158,7 @@ function onCheckKey(e) {
     state.detected[id] = { name, at: Date.now() };
     state.checkNote = null;
   } else {
-    state.checkNote = { text: `Detected a key Asyno can't bind (${e.code || e.key || "unknown"}).`, warn: true };
+    state.checkNote = { text: `Detected a key Acyno can't bind (${e.code || e.key || "unknown"}).`, warn: true };
   }
   render();
 }
@@ -216,7 +216,7 @@ function current() {
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 // The button can't report its key. The page shows the newest of: a key detected by
-// Check key during this visit, or Asyno's own record of its last successful bind
+// Check key during this visit, or Acyno's own record of its last successful bind
 // (kept by the Go side, shared with the CLI). Both are labelled for what they are.
 function renderAssignment(d) {
   $("assignment").hidden = !d;
@@ -251,11 +251,11 @@ function renderAssignment(d) {
   } else if (d.lastSet) {
     key.className = "current-key";
     key.textContent = d.lastSet.key;
-    text = `Last set by Asyno · ${dateFormat.format(new Date(d.lastSet.at))}`;
+    text = `Last set by Acyno · ${dateFormat.format(new Date(d.lastSet.at))}`;
   } else {
     key.className = "current-key unknown";
     key.textContent = "Unknown";
-    text = "Asyno hasn't configured this button yet. Use Check key to find out.";
+    text = "Acyno hasn't configured this button yet. Use Check key to find out.";
   }
   detail.textContent = note ? note.text : text;
 }
@@ -267,7 +267,7 @@ function render() {
   box.replaceChildren();
 
   if (state.loadError) {
-    box.append(el("p", { class: "device-name" }, state.loadError.message || "Couldn't reach Asyno."));
+    box.append(el("p", { class: "device-name" }, state.loadError.message || "Couldn't reach Acyno."));
     if (state.loadError.hint) box.append(el("p", { class: "hint" }, state.loadError.hint));
     renderAssignment(null);
     form.hidden = true;

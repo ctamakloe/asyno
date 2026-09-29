@@ -5,14 +5,14 @@
 | Source | Pinned at |
 |---|---|
 | Firmware and vendor configurator source | [TabbycatPie/CustomKeyboard](https://github.com/TabbycatPie/CustomKeyboard) commit `7ad821102fe3f35d77b810277e23e6dddd434197` (2026-07-25): `CustomKeyboard/usar/main.c`, `USB/usb.c`, `KeyBoardSetter/KeyboardSetter/Utils/customkeyboard.cpp` |
-| Reference tool | [`docs/reference/ch552key.c`](reference/ch552key.c), SHA-256 `968e4a99b52413adee4efad59447033bdd770740ab2a2a5fcbd7aca1d9bea623`. It programmed the real button before Asyno existed. |
+| Reference tool | [`docs/reference/ch552key.c`](reference/ch552key.c), SHA-256 `968e4a99b52413adee4efad59447033bdd770740ab2a2a5fcbd7aca1d9bea623`. It programmed the real button before Acyno existed. |
 | Hardware | A button bought on Amazon that enumerates as `5131:2019`, reports no manufacturer or product string, and answers the version query with `01` ("v1"). |
 
 The firmware actually flashed on the button can't be identified beyond that version
 reply; there is no build ID. What was verified against the device is the behaviour
 this document relies on: the vendor interface layout, 64-byte frames, `55 55 55 <cmd>`
-ACKs for every command Asyno sends, the `01` version reply, persistence across
-replugging, and plain keys being held while pressed. Asyno's driver
+ACKs for every command Acyno sends, the `01` version reply, persistence across
+replugging, and plain keys being held while pressed. Acyno's driver
 (`internal/devices/ch552`) reproduces the reference tool's frames, order and timeouts
 byte for byte; `TestBindSendsReferenceSequence` enforces it.
 
@@ -27,7 +27,7 @@ The button enumerates as four HID interfaces sharing VID `0x5131`, PID `0x2019`:
 | `0x000C / 0x01` | Consumer (media keys) |
 | `0x0001 / 0x02` | Mouse |
 
-Asyno opens only the vendor interface, which needs no Input Monitoring permission.
+Acyno opens only the vendor interface, which needs no Input Monitoring permission.
 
 ## Frames
 
@@ -44,7 +44,7 @@ Device → host: 64-byte input report; ACK is `55 55 55 <cmd>`.
 | `0x07` | 34 × macro key codes | 53–86 |
 | `0x08` / `0x09` | mouse / media codes | 87–106 |
 | `0x0a` / `0x0b` | macro delays / indexes | 107–126 |
-| `0x0c` | ACK test (Asyno pads with `0x05` like the vendor tool) | none |
+| `0x0c` | ACK test (Acyno pads with `0x05` like the vendor tool) | none |
 | `0x0d` | version query; reply byte 0 = `0x01` on new firmware | none |
 
 Each table is written to flash as soon as its frame arrives. There is no read-back
@@ -70,13 +70,13 @@ queued-but-uncollected reply (`T_RES = ACK`) into NAK. So if a command arrives w
 a reply is still queued, that reply is never sent, `HID_Busy` never becomes 1, and the
 main loop (including key scanning) hangs until the button is power-cycled.
 
-Observed on 2026-09-29: Asyno's first transport called `IOHIDDeviceSetReport` from
+Observed on 2026-09-29: Acyno's first transport called `IOHIDDeviceSetReport` from
 arbitrary threads while another thread's run loop delivered input. Back-to-back binds
 intermittently got `kIOReturnError (0xe00002bc)` on a write the device had probably
 accepted, and the next session hung the button (2 failures in 10 runs). The reference
 tool, which writes and receives on one thread, passed 30/30.
 
-Mitigations in Asyno:
+Mitigations in Acyno:
 
 - `hidt_write` performs `IOHIDDeviceSetReport` on the device's run-loop thread, as
   the reference tool effectively does. After this change: 0 failures in 40
@@ -85,7 +85,7 @@ Mitigations in Asyno:
   for 100 ms (two 50 ms polling intervals). This is defensive: in testing, killed
   sessions never actually left a reply behind.
 - Every conversation holds a per-device advisory lock
-  (`~/Library/Caches/Asyno/locks/<device-id>.lock`), so the CLI and a running
+  (`~/Library/Caches/Acyno/locks/<device-id>.lock`), so the CLI and a running
   workspace can never interleave commands to one button. A process that can't get it
   within 3 s reports Busy without opening the device. Verified with three simultaneous
-  `asyno bind` processes plus a `status`: all succeeded, button unaffected.
+  `acyno bind` processes plus a `status`: all succeeded, button unaffected.

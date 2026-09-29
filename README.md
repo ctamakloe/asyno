@@ -1,11 +1,13 @@
-# Asyno
+# Acyno
 
-Asyno makes cheap programmable USB buttons easy to configure from macOS. Pick a key,
+*Pronounced "ah-SIGH-no".*
+
+Acyno makes cheap programmable USB buttons easy to configure from macOS. Pick a key,
 bind it, done: the binding is stored in the button itself, so nothing needs to keep
 running afterwards.
 
 ```text
-$ asyno bind F13
+$ acyno bind F13
 ✓ USB Single Button
   Button → F13
 ```
@@ -34,27 +36,27 @@ file lock already works on any Unix. A Linux transport would most likely use
 
 | Device | USB ID | Notes |
 |---|---|---|
-| CH552-based single USB button (TabbycatPie/CustomKeyboard firmware protocol) | `5131:2019` | Tested on macOS 26 / Apple M5 (arm64). Cannot report its current key; Asyno shows the key it last set. |
+| CH552-based single USB button (TabbycatPie/CustomKeyboard firmware protocol) | `5131:2019` | Tested on macOS 26 / Apple M5 (arm64). Cannot report its current key; Acyno shows the key it last set. |
 
 v1 binds **one physical button to one keyboard key**. No macros, modifiers or
 multi-step shortcuts.
 
 ## Install
 
-Asyno is a single self-contained executable. It uses only frameworks that ship with
+Acyno is a single self-contained executable. It uses only frameworks that ship with
 macOS (IOKit, CoreFoundation, Security): no hidapi, libusb, Node or other runtime.
 
 **From a release tarball**
 
 ```sh
-tar -xzf asyno-<version>-darwin-universal.tar.gz
-sudo install -m 0755 asyno /usr/local/bin/asyno
+tar -xzf acyno-<version>-darwin-universal.tar.gz
+sudo install -m 0755 acyno /usr/local/bin/acyno
 ```
 
 **From source** (needs Go 1.24+ and Xcode Command Line Tools)
 
 ```sh
-go build -o asyno ./cmd/asyno
+go build -o acyno ./cmd/acyno
 ```
 
 **Homebrew** is planned; see [Distribution](#distribution).
@@ -62,12 +64,12 @@ go build -o asyno ./cmd/asyno
 ## Usage
 
 ```text
-asyno devices              List connected supported buttons
-asyno status               Show a button's status
-asyno bind <key>           Permanently bind a key to the button
-asyno keys                 List the keys a button can be bound to
-asyno open                 Open the Asyno workspace in your browser
-asyno version              Print the version
+acyno devices              List connected supported buttons
+acyno status               Show a button's status
+acyno bind <key>           Permanently bind a key to the button
+acyno keys                 List the keys a button can be bound to
+acyno open                 Open the Acyno workspace in your browser
+acyno version              Print the version
 
 -d, --device <id>          Which button to use when more than one is connected
 -v, --verbose              Show protocol traces and underlying errors
@@ -82,7 +84,7 @@ Key names are case-insensitive: `F13`, `escape`, `Page Up`, `pgup`, `A`, `7`.
 **Recommended: F13, F16–F20.** Nothing in macOS uses them, and they never type
 anything, so they make ideal global shortcut keys.
 
-Keys with side effects (Asyno warns when you bind them):
+Keys with side effects (Acyno warns when you bind them):
 
 | Key | What macOS does with it |
 |---|---|
@@ -93,31 +95,31 @@ Keys with side effects (Asyno warns when you bind them):
 
 ### More than one button
 
-Asyno never picks a button for you when several are connected:
+Acyno never picks a button for you when several are connected:
 
 ```text
-$ asyno bind F13
+$ acyno bind F13
 ✗ 2 supported buttons are connected.
-  Choose which one to use by its ID. For example: asyno <command> --device <id>
+  Choose which one to use by its ID. For example: acyno <command> --device <id>
     ch552-01110000   USB Single Button (5131:2019)
     ch552-03110000   USB Single Button (5131:2019)
 ```
 
 These buttons have no serial number, so the ID is derived from the **USB port**.
-Plugging a button into a different port changes its ID; `asyno devices` shows the
+Plugging a button into a different port changes its ID; `acyno devices` shows the
 current ones.
 
 ### Workspace
 
-`asyno open` serves a small page on `http://127.0.0.1:7676/` and opens your browser.
+`acyno open` serves a small page on `http://127.0.0.1:7676/` and opens your browser.
 It shows the connected button, notices when it is unplugged or reconnected, and binds
 keys through the same service as the CLI.
 
 **Key assignment.** The 5131:2019 firmware can't report its key, so the page shows the
 newest of two things, each labelled for what it is:
 
-- **Last set by Asyno**, with the date: Asyno records every successful bind in
-  `~/Library/Application Support/Asyno/bindings.json`, shared by the CLI and the
+- **Last set by Acyno**, with the date: Acyno records every successful bind in
+  `~/Library/Application Support/Acyno/bindings.json`, shared by the CLI and the
   workspace. It's keyed by device ID, so a button in a different port shows
   **Unknown** until it's bound there, and another tool or computer may have changed the
   button since.
@@ -131,12 +133,12 @@ reports **No key detected**: temporarily disable that app's shortcut and check a
 the page loses focus during a check, the check cancels, so a later keyboard press is
 never mistaken for the button. Presses with ⌘, ⌃, ⌥ or ⇧ held are ignored too: the button
 only ever sends a plain key (binding clears modifiers), and such presses are usually
-another app acting on it, like a dictation app pasting its transcript with ⌘V. Asyno deliberately doesn't work around this with macOS
+another app acting on it, like a dictation app pasting its transcript with ⌘V. Acyno deliberately doesn't work around this with macOS
 Input Monitoring ("receive keystrokes from any application"); it never asks for that
 permission.
 
 The server listens on loopback only and rejects requests addressed to any other host
-name (DNS rebinding). Every `/api` request must carry an `X-Asyno-Request` header, which
+name (DNS rebinding). Every `/api` request must carry an `X-Acyno-Request` header, which
 other websites can't add without a CORS preflight the server never approves, so no page
 you visit can make your browser talk to the button, not even a read-only status check.
 Requests marked cross-site (`Sec-Fetch-Site`) or from a non-loopback `Origin` are refused
@@ -158,13 +160,13 @@ There is intentionally no endpoint for sending raw HID data.
 | No supported button is connected | Plug it in; try another port or cable. |
 | The button didn't answer the configuration handshake | Its firmware may not speak the supported protocol. Nothing was written. If it previously worked, unplug and replug it. |
 | The button didn't confirm the change | Replug and bind again. |
-| The operating system refused access | On macOS, check System Settings → Privacy & Security → Input Monitoring for your terminal. Asyno normally needs no permission, because it only opens the button's configuration interface. |
+| The operating system refused access | On macOS, check System Settings → Privacy & Security → Input Monitoring for your terminal. Acyno normally needs no permission, because it only opens the button's configuration interface. |
 
 Run any command with `--verbose` to see the protocol trace and underlying error.
 
 **Button stopped working entirely?** The 5131:2019 firmware can hang (including
 sending keys) if a configuration reply is left uncollected. Unplugging and replugging
-always recovers it. Asyno guards against causing this; see
+always recovers it. Acyno guards against causing this; see
 [docs/ch552-protocol.md](docs/ch552-protocol.md).
 
 ## Architecture
@@ -185,7 +187,7 @@ always recovers it. Asyno guards against causing this; see
 | `internal/application` | Device selection rules, validation, user-facing errors. Used by both interfaces. |
 | `internal/cli`, `internal/server`, `web/` | Presentation only. The workspace is plain HTML/CSS/JS embedded with `go:embed`; no build step. |
 
-Adding hardware means adding a driver package and registering it in `cmd/asyno/main.go`.
+Adding hardware means adding a driver package and registering it in `cmd/acyno/main.go`.
 
 ## Development
 
@@ -202,11 +204,11 @@ Hardware tests (button plugged in):
 
 ```sh
 go test -tags hardware -run Hardware -v ./internal/devices/ch552/                    # handshake only
-ASYNO_HW_BIND=F13 go test -tags hardware -run Hardware -v ./internal/devices/ch552/  # also binds F13
+ACYNO_HW_BIND=F13 go test -tags hardware -run Hardware -v ./internal/devices/ch552/  # also binds F13
 ```
 
-Manual check: `asyno status`, `asyno bind F13`, press the button in an app, then
-`asyno open` and bind from the page; unplug and replug while the page is open.
+Manual check: `acyno status`, `acyno bind F13`, press the button in an app, then
+`acyno open` and bind from the page; unplug and replug while the page is open.
 
 ## Distribution
 
@@ -214,7 +216,7 @@ Manual check: `asyno status`, `asyno bind F13`, press the button in an app, then
 scripts/build-release.sh 0.1.0
 ```
 
-builds `dist/asyno`, a universal (arm64 + x86_64) binary, and a tarball with its
+builds `dist/acyno`, a universal (arm64 + x86_64) binary, and a tarball with its
 SHA-256. Both architectures are built on one Mac: cgo cross-compiles through
 `clang -arch`, so no Intel machine or runner is needed.
 
@@ -228,7 +230,7 @@ or install a tarball fetched by `brew`, are not quarantined.
 **Homebrew plan.** A tap with a source-building formula needs no signing account:
 
 ```ruby
-class Asyno < Formula
+class Acyno < Formula
   desc "Configure programmable USB buttons"
   url "<source tarball URL>"
   sha256 "<sha256>"
@@ -236,11 +238,11 @@ class Asyno < Formula
   depends_on :macos
 
   def install
-    system "go", "build", *std_go_args(ldflags: "-s -w -X main.version=#{version}"), "./cmd/asyno"
+    system "go", "build", *std_go_args(ldflags: "-s -w -X main.version=#{version}"), "./cmd/acyno"
   end
 
   test do
-    assert_match version.to_s, shell_output("#{bin}/asyno version")
+    assert_match version.to_s, shell_output("#{bin}/acyno version")
   end
 end
 ```

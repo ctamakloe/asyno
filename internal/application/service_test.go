@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"asyno/internal/devices"
-	"asyno/internal/devices/fake"
+	"acyno/internal/devices"
+	"acyno/internal/devices/fake"
 )
 
 func button(id string) *fake.Device {
@@ -150,7 +150,7 @@ func TestKeysExposeNamesOnly(t *testing.T) {
 }
 
 func TestLastSetPersistsAcrossServices(t *testing.T) {
-	store := &FileStore{Path: t.TempDir() + "/Asyno/bindings.json"}
+	store := &FileStore{Path: t.TempDir() + "/Acyno/bindings.json"}
 	drv := &fake.Driver{Devices: []*fake.Device{button("a"), button("b")}}
 	at := time.Date(2026, 9, 29, 10, 42, 0, 0, time.UTC)
 

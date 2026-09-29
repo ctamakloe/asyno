@@ -1,4 +1,4 @@
-// Package filelock provides advisory locks shared between Asyno processes (the CLI and
+// Package filelock provides advisory locks shared between Acyno processes (the CLI and
 // a running workspace), so they never talk to one button at the same time or overwrite
 // each other's records.
 package filelock
@@ -11,7 +11,7 @@ import (
 )
 
 // ErrTimeout means another holder kept the lock for the whole wait.
-var ErrTimeout = errors.New("lock held by another Asyno process")
+var ErrTimeout = errors.New("lock held by another Acyno process")
 
 const retryEvery = 20 * time.Millisecond
 

@@ -6,10 +6,10 @@ package ch552
 //
 //	go test -tags hardware -run Hardware -v ./internal/devices/ch552/
 //
-// The probe test writes nothing. The bind test runs only when ASYNO_HW_BIND names a
+// The probe test writes nothing. The bind test runs only when ACYNO_HW_BIND names a
 // key, and permanently programs it:
 //
-//	ASYNO_HW_BIND=F13 go test -tags hardware -run Hardware -v ./internal/devices/ch552/
+//	ACYNO_HW_BIND=F13 go test -tags hardware -run Hardware -v ./internal/devices/ch552/
 
 import (
 	"log/slog"
@@ -17,15 +17,15 @@ import (
 	"path/filepath"
 	"testing"
 
-	"asyno/internal/hid"
-	"asyno/internal/keys"
+	"acyno/internal/hid"
+	"acyno/internal/keys"
 )
 
 func hardwareDevice(t *testing.T) *Device {
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug}))
-	cache, _ := os.UserCacheDir() // same locks as the asyno binary, so a running workspace can't interleave
-	devs, err := NewDriver(hid.System(), log, filepath.Join(cache, "Asyno", "locks")).Discover()
+	cache, _ := os.UserCacheDir() // same locks as the acyno binary, so a running workspace can't interleave
+	devs, err := NewDriver(hid.System(), log, filepath.Join(cache, "Acyno", "locks")).Discover()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,9 +45,9 @@ func TestHardwareProbe(t *testing.T) {
 }
 
 func TestHardwareBind(t *testing.T) {
-	name := os.Getenv("ASYNO_HW_BIND")
+	name := os.Getenv("ACYNO_HW_BIND")
 	if name == "" {
-		t.Skip("set ASYNO_HW_BIND=<key> to program the button")
+		t.Skip("set ACYNO_HW_BIND=<key> to program the button")
 	}
 	k, err := keys.Parse(name)
 	if err != nil {

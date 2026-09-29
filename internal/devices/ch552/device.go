@@ -10,10 +10,10 @@ import (
 	"path/filepath"
 	"time"
 
-	"asyno/internal/devices"
-	"asyno/internal/filelock"
-	"asyno/internal/hid"
-	"asyno/internal/keys"
+	"acyno/internal/devices"
+	"acyno/internal/filelock"
+	"acyno/internal/hid"
+	"acyno/internal/keys"
 )
 
 const (
@@ -26,7 +26,7 @@ const (
 
 	defaultName = "USB Single Button"
 
-	// A bind takes about half a second; wait a few for another Asyno process to finish.
+	// A bind takes about half a second; wait a few for another Acyno process to finish.
 	defaultLockTimeout = 3 * time.Second
 )
 
@@ -37,7 +37,7 @@ type Driver struct {
 }
 
 // NewDriver returns a driver using transport. log receives protocol traces at Debug
-// level and may be nil. lockDir holds per-device lock files that stop two Asyno
+// level and may be nil. lockDir holds per-device lock files that stop two Acyno
 // processes (CLI and workspace) from talking to one button at once; "" disables them.
 func NewDriver(transport hid.Transport, log *slog.Logger, lockDir string) *Driver {
 	if log == nil {

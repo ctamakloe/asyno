@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
-	"asyno/internal/filelock"
+	"acyno/internal/filelock"
 )
 
-// LastSet records the last key Asyno successfully bound to a device. It is Asyno's own
+// LastSet records the last key Acyno successfully bound to a device. It is Acyno's own
 // record, not device state: another tool or computer may have changed the button since,
 // and the 5131:2019 firmware can't be asked.
 type LastSet struct {
@@ -57,14 +57,14 @@ type FileStore struct {
 	mu   sync.Mutex
 }
 
-// DefaultStorePath is <user config dir>/Asyno/bindings.json:
-// ~/Library/Application Support/Asyno/bindings.json on macOS.
+// DefaultStorePath is <user config dir>/Acyno/bindings.json:
+// ~/Library/Application Support/Acyno/bindings.json on macOS.
 func DefaultStorePath() (string, error) {
 	dir, err := os.UserConfigDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(dir, "Asyno", "bindings.json"), nil
+	return filepath.Join(dir, "Acyno", "bindings.json"), nil
 }
 
 type storeFile struct {
@@ -104,7 +104,7 @@ func (f *FileStore) Get(id string) (*LastSet, error) {
 
 // Put rewrites the file atomically (temp file + rename), so a concurrent reader in the
 // other interface never sees a partial file. The read-modify-write runs under a lock
-// file shared by all Asyno processes, so concurrent binds keep each other's records.
+// file shared by all Acyno processes, so concurrent binds keep each other's records.
 func (f *FileStore) Put(id string, rec LastSet) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()

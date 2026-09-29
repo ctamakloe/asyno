@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"asyno/internal/devices"
-	"asyno/internal/keys"
+	"acyno/internal/devices"
+	"acyno/internal/keys"
 )
 
 type Service struct {
@@ -33,8 +33,8 @@ type DeviceInfo struct {
 	Name       string `json:"name"`
 	USBID      string `json:"usbId"` // "5131:2019"
 	CanReadKey bool   `json:"canReadKey"`
-	// LastSet is Asyno's record of its last successful bind to this device ID, or nil.
-	// It is not read from the device; present it as "last set by Asyno".
+	// LastSet is Acyno's record of its last successful bind to this device ID, or nil.
+	// It is not read from the device; present it as "last set by Acyno".
 	LastSet *LastSet `json:"lastSet"`
 }
 
@@ -54,7 +54,7 @@ type Status struct {
 type BindResult struct {
 	Device DeviceInfo `json:"device"`
 	Key    KeyInfo    `json:"key"`
-	// Warning is set when the bind succeeded but Asyno couldn't record it.
+	// Warning is set when the bind succeeded but Acyno couldn't record it.
 	Warning string `json:"warning,omitempty"`
 }
 
@@ -98,7 +98,7 @@ func (s *Service) Devices() ([]DeviceInfo, error) {
 }
 
 // resolve finds the device to act on. An empty id is allowed only when exactly one
-// supported button is connected: Asyno never picks one of several on its own.
+// supported button is connected: Acyno never picks one of several on its own.
 func (s *Service) resolve(id string) (devices.Device, error) {
 	devs, err := devices.Discover(s.drivers)
 	if err != nil {
@@ -156,7 +156,7 @@ func (s *Service) Bind(deviceID, keyName string) (BindResult, error) {
 	if err != nil {
 		if errors.Is(err, keys.ErrUnknownKey) {
 			return BindResult{}, &Error{Code: CodeUnsupportedKey, Err: err,
-				Message: fmt.Sprintf("%q isn't a key Asyno can bind.", keyName),
+				Message: fmt.Sprintf("%q isn't a key Acyno can bind.", keyName),
 				Hint:    "Choose one of the supported keys, such as F13."}
 		}
 		return BindResult{}, fromDeviceError(err)
@@ -172,7 +172,7 @@ func (s *Service) Bind(deviceID, keyName string) (BindResult, error) {
 	}
 	res := BindResult{Key: keyInfo(k)}
 	if err := s.store.Put(d.ID(), LastSet{Key: k.Name, At: s.now()}); err != nil {
-		res.Warning = "The button was bound, but Asyno couldn't save a record of it: " + err.Error()
+		res.Warning = "The button was bound, but Acyno couldn't save a record of it: " + err.Error()
 	}
 	res.Device = s.deviceInfo(d)
 	return res, nil

@@ -11,9 +11,9 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"asyno/internal/application"
-	"asyno/internal/devices"
-	"asyno/internal/devices/fake"
+	"acyno/internal/application"
+	"acyno/internal/devices"
+	"acyno/internal/devices/fake"
 )
 
 func button(id string) *fake.Device {
@@ -21,7 +21,7 @@ func button(id string) *fake.Device {
 }
 
 func newServer(drv *fake.Driver) http.Handler {
-	assets := fstest.MapFS{"index.html": {Data: []byte("<h1>Asyno</h1>")}}
+	assets := fstest.MapFS{"index.html": {Data: []byte("<h1>Acyno</h1>")}}
 	return New(application.New(nil, drv), assets, slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
@@ -160,7 +160,7 @@ func TestLoopbackAndCSRFGuards(t *testing.T) {
 
 func TestServesEmbeddedAssets(t *testing.T) {
 	rec, _ := do(newServer(&fake.Driver{}), "GET", "/", "", nil)
-	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "Asyno") {
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "Acyno") {
 		t.Fatalf("%d %s", rec.Code, rec.Body)
 	}
 	if rec.Header().Get("Content-Security-Policy") == "" {

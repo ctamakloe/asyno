@@ -1,4 +1,4 @@
-// Package hid is Asyno's USB HID transport: list HID interfaces, open one, and exchange
+// Package hid is Acyno's USB HID transport: list HID interfaces, open one, and exchange
 // raw reports with it. It knows nothing about any device's protocol; that lives in the
 // device drivers under internal/devices.
 package hid

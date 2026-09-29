@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"asyno/internal/devices"
-	"asyno/internal/filelock"
-	"asyno/internal/hid/hidtest"
-	"asyno/internal/keys"
+	"acyno/internal/devices"
+	"acyno/internal/filelock"
+	"acyno/internal/hid/hidtest"
+	"acyno/internal/keys"
 )
 
 func TestSessionLockExcludesOtherProcesses(t *testing.T) {
@@ -21,7 +21,7 @@ func TestSessionLockExcludesOtherProcesses(t *testing.T) {
 	dev := devs[0].(*Device)
 	dev.lockTimeout = 100 * time.Millisecond
 
-	// Another asyno process holds this button's lock.
+	// Another acyno process holds this button's lock.
 	release, err := filelock.Acquire(filepath.Join(dir, dev.ID()+".lock"), time.Second)
 	if err != nil {
 		t.Fatal(err)
