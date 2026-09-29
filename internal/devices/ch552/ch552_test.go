@@ -3,9 +3,12 @@ package ch552
 import (
 	"bytes"
 	"errors"
+	"path/filepath"
 	"testing"
+	"time"
 
 	"asyno/internal/devices"
+	"asyno/internal/filelock"
 	"asyno/internal/hid"
 	"asyno/internal/hid/hidtest"
 	"asyno/internal/keys"
@@ -30,7 +33,7 @@ func ackAll(w hidtest.Write) ([][]byte, error) {
 
 func onlyDevice(t *testing.T, tr *hidtest.Transport) devices.Device {
 	t.Helper()
-	devs, err := NewDriver(tr, nil).Discover()
+	devs, err := NewDriver(tr, nil, "").Discover()
 	if err != nil || len(devs) != 1 {
 		t.Fatalf("Discover = %d devices, %v; want 1", len(devs), err)
 	}
@@ -50,7 +53,7 @@ func TestDiscoverUsesVendorInterfaceOnly(t *testing.T) {
 func TestDiscoverTwoButtons(t *testing.T) {
 	second := realInterfaces[1]
 	second.ID, second.LocationID = 0x2000, 0x2220000
-	devs, _ := NewDriver(&hidtest.Transport{Interfaces: append(realInterfaces, second)}, nil).Discover()
+	devs, _ := NewDriver(&hidtest.Transport{Interfaces: append(realInterfaces, second)}, nil, "").Discover()
 	if len(devs) != 2 || devs[0].ID() == devs[1].ID() {
 		t.Fatalf("want 2 distinct devices, got %d", len(devs))
 	}
@@ -202,7 +205,7 @@ func TestOpenErrors(t *testing.T) {
 
 func TestUnsupportedPlatform(t *testing.T) {
 	tr := &hidtest.Transport{EnumerateErr: hid.ErrUnsupportedPlatform}
-	if _, err := NewDriver(tr, nil).Discover(); !errors.Is(err, devices.ErrUnsupportedPlatform) {
+	if _, err := NewDriver(tr, nil, "").Discover(); !errors.Is(err, devices.ErrUnsupportedPlatform) {
 		t.Fatalf("err = %v", err)
 	}
 }
@@ -218,5 +221,72 @@ func TestStaleReplyIsSettledBeforeFirstCommand(t *testing.T) {
 		}}
 	if _, err := onlyDevice(t, tr).ReadConfiguration(); !errors.Is(err, devices.ErrIncompatible) {
 		t.Fatalf("err = %v: stale reply was accepted as the handshake ACK", err)
+	}
+}
+
+func TestVersionQueryOutcomes(t *testing.T) {
+	for name, tc := range map[string]struct {
+		reply    func() ([][]byte, error)
+		wantFW   string
+		wantErr  error
+		bindable bool
+	}{
+		"v1":         {func() ([][]byte, error) { return [][]byte{{0x01}}, nil }, "v1", nil, true},
+		"old: quiet": {func() ([][]byte, error) { return nil, nil }, "v0", nil, true},
+		"old: other": {func() ([][]byte, error) { return [][]byte{{0x00}}, nil }, "v0", nil, true},
+		"write fail": {func() ([][]byte, error) { return nil, errors.New("IOReturn 0xe00002bc") }, "", devices.ErrWrite, false},
+		"unplugged":  {func() ([][]byte, error) { return nil, hid.ErrRemoved }, "", devices.ErrDisconnected, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			tr := &hidtest.Transport{Interfaces: realInterfaces, Respond: func(w hidtest.Write) ([][]byte, error) {
+				if w.Data[0] == cmdVersion {
+					return tc.reply()
+				}
+				return ackAll(w)
+			}}
+			cfg, err := onlyDevice(t, tr).ReadConfiguration()
+			if cfg.Firmware != tc.wantFW || !errors.Is(err, tc.wantErr) || (tc.wantErr == nil && err != nil) {
+				t.Fatalf("status: fw=%q err=%v; want %q, %v", cfg.Firmware, err, tc.wantFW, tc.wantErr)
+			}
+
+			tr2 := &hidtest.Transport{Interfaces: realInterfaces, Respond: tr.Respond}
+			f13, _ := keys.Parse("F13")
+			err = onlyDevice(t, tr2).BindKey(f13)
+			if tc.bindable != (err == nil) {
+				t.Fatalf("bind err = %v, bindable = %v", err, tc.bindable)
+			}
+			if !tc.bindable {
+				for _, w := range tr2.Writes() {
+					if c := w.Data[0]; c != cmdAckTest && c != cmdVersion {
+						t.Errorf("configuration frame 0x%02x sent after a failed version query", c)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestSessionLockExcludesOtherProcesses(t *testing.T) {
+	dir := t.TempDir()
+	tr := &hidtest.Transport{Interfaces: realInterfaces, Respond: ackAll}
+	devs, _ := NewDriver(tr, nil, dir).Discover()
+	dev := devs[0].(*Device)
+	dev.lockTimeout = 100 * time.Millisecond
+
+	// Another asyno process holds this button's lock.
+	release, err := filelock.Acquire(filepath.Join(dir, dev.ID()+".lock"), time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f13, _ := keys.Parse("F13")
+	if err := dev.BindKey(f13); !errors.Is(err, devices.ErrBusy) {
+		t.Fatalf("err = %v, want ErrBusy", err)
+	}
+	if tr.OpenCount() != 0 || len(tr.Writes()) != 0 {
+		t.Fatal("device touched while another process held the lock")
+	}
+	release()
+	if err := dev.BindKey(f13); err != nil {
+		t.Fatalf("after release: %v", err)
 	}
 }

@@ -7,8 +7,11 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"path/filepath"
+	"time"
 
 	"asyno/internal/devices"
+	"asyno/internal/filelock"
 	"asyno/internal/hid"
 	"asyno/internal/keys"
 )
@@ -22,20 +25,25 @@ const (
 	vendorUsagePage = 0xFF00
 
 	defaultName = "USB Single Button"
+
+	// A bind takes about half a second; wait a few for another Asyno process to finish.
+	defaultLockTimeout = 3 * time.Second
 )
 
 type Driver struct {
 	transport hid.Transport
 	log       *slog.Logger
+	lockDir   string
 }
 
-// NewDriver returns a driver using transport; log receives protocol traces at Debug
-// level and may be nil.
-func NewDriver(transport hid.Transport, log *slog.Logger) *Driver {
+// NewDriver returns a driver using transport. log receives protocol traces at Debug
+// level and may be nil. lockDir holds per-device lock files that stop two Asyno
+// processes (CLI and workspace) from talking to one button at once; "" disables them.
+func NewDriver(transport hid.Transport, log *slog.Logger, lockDir string) *Driver {
 	if log == nil {
 		log = slog.New(slog.NewTextHandler(io.Discard, nil))
 	}
-	return &Driver{transport: transport, log: log.With("driver", "ch552")}
+	return &Driver{transport: transport, log: log.With("driver", "ch552"), lockDir: lockDir}
 }
 
 func (d *Driver) Name() string { return "ch552" }
@@ -51,16 +59,19 @@ func (d *Driver) Discover() ([]devices.Device, error) {
 	var out []devices.Device
 	for _, in := range infos {
 		if in.UsagePage == vendorUsagePage {
-			out = append(out, &Device{info: in, transport: d.transport, log: d.log})
+			out = append(out, &Device{info: in, transport: d.transport, log: d.log,
+				lockDir: d.lockDir, lockTimeout: defaultLockTimeout})
 		}
 	}
 	return out, nil
 }
 
 type Device struct {
-	info      hid.Info
-	transport hid.Transport
-	log       *slog.Logger
+	info        hid.Info
+	transport   hid.Transport
+	log         *slog.Logger
+	lockDir     string
+	lockTimeout time.Duration
 }
 
 // ID is derived from the USB port path so it survives replugging into the same port;
@@ -86,9 +97,18 @@ func (d *Device) Capabilities() devices.Capabilities {
 	return devices.Capabilities{ReadKey: false} // the firmware has no read-back command
 }
 
-// withSession opens the configuration channel for fn. It settles before fn, and again
-// if fn fails, so no reply is left queued in the firmware (see session.settle).
+// withSession opens the configuration channel for fn. It holds the device's
+// cross-process lock for the whole conversation: interleaved commands from two
+// processes are exactly what hangs this firmware (see session.settle). It settles before
+// fn, and again if fn fails, so no reply is left queued in the firmware.
 func (d *Device) withSession(fn func(*session) error) error {
+	if d.lockDir != "" {
+		release, err := filelock.Acquire(filepath.Join(d.lockDir, d.ID()+".lock"), d.lockTimeout)
+		if err != nil {
+			return fmt.Errorf("%w: %v", devices.ErrBusy, err)
+		}
+		defer release()
+	}
 	conn, err := d.transport.Open(d.info.ID)
 	if err != nil {
 		switch {

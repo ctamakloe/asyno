@@ -14,6 +14,7 @@ package ch552
 import (
 	"log/slog"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"asyno/internal/hid"
@@ -23,7 +24,8 @@ import (
 func hardwareDevice(t *testing.T) *Device {
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug}))
-	devs, err := NewDriver(hid.System(), log).Discover()
+	cache, _ := os.UserCacheDir() // same locks as the asyno binary, so a running workspace can't interleave
+	devs, err := NewDriver(hid.System(), log, filepath.Join(cache, "Asyno", "locks")).Discover()
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 
 	"asyno/internal/application"
@@ -29,8 +30,13 @@ func main() {
 		Version: version,
 		NewService: func(log *slog.Logger) *application.Service {
 			transport := hid.System()
+			// Per-device locks shared by every asyno process (CLI and workspace).
+			var lockDir string
+			if dir, err := os.UserCacheDir(); err == nil {
+				lockDir = filepath.Join(dir, "Asyno", "locks")
+			}
 			// Supported hardware: add new drivers here.
-			drivers := []devices.Driver{ch552.NewDriver(transport, log)}
+			drivers := []devices.Driver{ch552.NewDriver(transport, log, lockDir)}
 			var store application.Store // nil: records last only for this process
 			if path, err := application.DefaultStorePath(); err == nil {
 				store = &application.FileStore{Path: path}

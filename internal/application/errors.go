@@ -56,8 +56,8 @@ func fromDeviceError(err error) *Error {
 		e.Code, e.Message = CodePermission, "macOS refused access to the button."
 		e.Hint = "Check System Settings → Privacy & Security → Input Monitoring for the app running Asyno, then try again."
 	case errors.Is(err, devices.ErrBusy):
-		e.Code, e.Message = CodeBusy, "Another program is using the button's configuration channel."
-		e.Hint = "Close other button configurators and try again."
+		e.Code, e.Message = CodeBusy, "The button is busy: another program, or another Asyno command or workspace, is configuring it."
+		e.Hint = "Wait a moment and try again. Close other button configurators if this keeps happening."
 	case errors.Is(err, devices.ErrOpen):
 		e.Code, e.Message = CodeOpenFailed, "Couldn't open the button."
 		e.Hint = "Unplug it, plug it back in, and try again."

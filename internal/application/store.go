@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"sync"
 	"time"
+
+	"asyno/internal/filelock"
 )
 
 // LastSet records the last key Asyno successfully bound to a device. It is Asyno's own
@@ -100,10 +102,16 @@ func (f *FileStore) Get(id string) (*LastSet, error) {
 }
 
 // Put rewrites the file atomically (temp file + rename), so a concurrent reader in the
-// other interface never sees a partial file.
+// other interface never sees a partial file. The read-modify-write runs under a lock
+// file shared by all Asyno processes, so concurrent binds keep each other's records.
 func (f *FileStore) Put(id string, rec LastSet) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	release, err := filelock.Acquire(f.Path+".lock", 5*time.Second)
+	if err != nil {
+		return err
+	}
+	defer release()
 	sf, err := f.load()
 	if err != nil {
 		sf = storeFile{Devices: map[string]LastSet{}} // unreadable: start over

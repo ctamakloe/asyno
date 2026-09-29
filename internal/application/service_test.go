@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -212,5 +213,25 @@ func TestFileStoreToleratesCorruptFile(t *testing.T) {
 	}
 	if rec, err := fs.Get("a"); err != nil || rec.Key != "F13" {
 		t.Fatalf("rec=%+v err=%v", rec, err)
+	}
+}
+
+func TestFileStoreConcurrentWritersKeepAllRecords(t *testing.T) {
+	path := t.TempDir() + "/bindings.json"
+	// Separate instances share nothing in memory, like the CLI and workspace processes.
+	a, b := &FileStore{Path: path}, &FileStore{Path: path}
+	var wg sync.WaitGroup
+	for i := 0; i < 25; i++ {
+		wg.Add(2)
+		go func() { defer wg.Done(); a.Put(fmt.Sprintf("a-%d", i), LastSet{Key: "F13"}) }()
+		go func() { defer wg.Done(); b.Put(fmt.Sprintf("b-%d", i), LastSet{Key: "F16"}) }()
+	}
+	wg.Wait()
+	for i := 0; i < 25; i++ {
+		for _, id := range []string{fmt.Sprintf("a-%d", i), fmt.Sprintf("b-%d", i)} {
+			if rec, err := a.Get(id); err != nil || rec == nil {
+				t.Fatalf("%s lost (err=%v)", id, err)
+			}
+		}
 	}
 }

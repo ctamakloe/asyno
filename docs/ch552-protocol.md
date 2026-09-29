@@ -74,3 +74,8 @@ Mitigations in Asyno:
 - Each session starts, and every failed session ends, by collecting any queued reply
   for 100 ms (two 50 ms polling intervals). This is defensive: in testing, killed
   sessions never actually left a reply behind.
+- Every conversation holds a per-device advisory lock
+  (`~/Library/Caches/Asyno/locks/<device-id>.lock`), so the CLI and a running
+  workspace can never interleave commands to one button. A process that can't get it
+  within 3 s reports Busy without opening the device. Verified with three simultaneous
+  `asyno bind` processes plus a `status`: all succeeded, button unaffected.

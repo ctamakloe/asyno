@@ -129,12 +129,19 @@ func (s *session) handshake() (firmware string, err error) {
 		return "", fmt.Errorf("%w: unexpected reply % x", devices.ErrIncompatible, head(r))
 	}
 
+	// Older firmware doesn't answer the version query, so silence (or any reply but 01)
+	// means v0, as in the vendor's configurator. A failed write or a disconnect is still
+	// an error: carrying on would write configuration to a device in an unknown state.
 	frame = make([]byte, reportLen)
 	frame[0] = cmdVersion
-	if r, err := s.transact(frame, versionTimeout); err == nil && len(r) > 0 && r[0] == 0x01 {
+	r, err = s.transact(frame, versionTimeout)
+	switch {
+	case err == nil && len(r) > 0 && r[0] == 0x01:
 		return "v1", nil
+	case err == nil, errors.Is(err, hid.ErrTimeout):
+		return "v0", nil
 	}
-	return "v0", nil
+	return "", err
 }
 
 // send writes one table and requires its ACK.
