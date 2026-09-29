@@ -15,6 +15,7 @@ import (
 	"asyno/internal/application"
 	"asyno/internal/devices"
 	"asyno/internal/devices/fake"
+	"asyno/internal/server"
 )
 
 func button(id string) *fake.Device {
@@ -194,7 +195,9 @@ func TestOpenServesOnLoopback(t *testing.T) {
 	if !strings.HasPrefix(listenAddr, "127.0.0.1:") || !strings.HasPrefix(url, "http://127.0.0.1:") {
 		t.Fatalf("not loopback: listen=%s url=%s", listenAddr, url)
 	}
-	resp, err := http.Get(url + "api/devices")
+	req, _ := http.NewRequest("GET", url+"api/devices", nil)
+	req.Header.Set(server.RequestHeader, "1") // as the workspace page sends
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil || resp.StatusCode != 200 {
 		t.Fatalf("GET devices: %v %v", resp, err)
 	}

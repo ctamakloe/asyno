@@ -27,11 +27,16 @@ func newServer(drv *fake.Driver) http.Handler {
 
 func do(h http.Handler, method, path, body string, header map[string]string) (*httptest.ResponseRecorder, map[string]any) {
 	req := httptest.NewRequest(method, "http://127.0.0.1:7676"+path, strings.NewReader(body))
+	req.Header.Set(RequestHeader, "1") // as app.js sends; tests remove it to probe the guard
 	if body != "" {
 		req.Header.Set("Content-Type", "application/json")
 	}
 	for k, v := range header {
-		req.Header.Set(k, v)
+		if v == "" {
+			req.Header.Del(k)
+		} else {
+			req.Header.Set(k, v)
+		}
 	}
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -177,5 +182,32 @@ func TestDevicesCarryLastSetRecord(t *testing.T) {
 	rec := body["devices"].([]any)[0].(map[string]any)["lastSet"].(map[string]any)
 	if rec["key"] != "F16" || rec["at"] == "" {
 		t.Fatalf("record not listed: %v", rec)
+	}
+}
+
+func TestCrossSiteCannotReachDevices(t *testing.T) {
+	d := button("a")
+	d.ReadErr = nil
+	h := newServer(&fake.Driver{Devices: []*fake.Device{d}})
+	for name, hdr := range map[string]map[string]string{
+		// <img src> / fetch(no-cors) from another site: no custom header possible.
+		"no header":        {RequestHeader: ""},
+		"cross-site fetch": {"Sec-Fetch-Site": "cross-site"},
+		"same-site fetch":  {"Sec-Fetch-Site": "same-site"},
+		"foreign origin":   {"Origin": "https://evil.example"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			for _, path := range []string{"/api/devices", "/api/devices/a/status", "/api/keys"} {
+				if rec, _ := do(h, "GET", path, "", hdr); rec.Code != 403 {
+					t.Errorf("GET %s: %d, want 403", path, rec.Code)
+				}
+			}
+		})
+	}
+	if rec, _ := do(h, "GET", "/api/devices/a/status", "", map[string]string{"Sec-Fetch-Site": "same-origin"}); rec.Code != 200 {
+		t.Errorf("workspace's own request rejected: %d", rec.Code)
+	}
+	if rec, _ := do(h, "GET", "/", "", map[string]string{RequestHeader: ""}); rec.Code != 200 {
+		t.Errorf("page itself should load without the API header: %d", rec.Code)
 	}
 }

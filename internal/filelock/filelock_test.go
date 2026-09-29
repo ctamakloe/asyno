@@ -1,3 +1,8 @@
+//go:build unix
+
+// Locking is implemented only on Unix (filelock_other.go is a deliberate no-op), so
+// exclusion is only tested there.
+
 package filelock
 
 import (

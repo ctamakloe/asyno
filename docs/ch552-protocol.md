@@ -1,10 +1,20 @@
 # 5131:2019 (CH552) protocol notes
 
-Source of truth: the firmware at github.com/TabbycatPie/CustomKeyboard
-(`CustomKeyboard/usar/main.c`, `USB/usb.c`) and the known-good reference tool
-`ch552key.c`, which programmed the real button before Asyno existed. Asyno's driver
-(`internal/devices/ch552`) reproduces that tool's frames, order and timeouts byte for
-byte; `TestBindSendsReferenceSequence` enforces it.
+## Provenance
+
+| Source | Pinned at |
+|---|---|
+| Firmware and vendor configurator source | [TabbycatPie/CustomKeyboard](https://github.com/TabbycatPie/CustomKeyboard) commit `7ad821102fe3f35d77b810277e23e6dddd434197` (2026-07-25): `CustomKeyboard/usar/main.c`, `USB/usb.c`, `KeyBoardSetter/KeyboardSetter/Utils/customkeyboard.cpp` |
+| Reference tool | [`docs/reference/ch552key.c`](reference/ch552key.c), SHA-256 `968e4a99b52413adee4efad59447033bdd770740ab2a2a5fcbd7aca1d9bea623`. It programmed the real button before Asyno existed. |
+| Hardware | A button bought on Amazon that enumerates as `5131:2019`, reports no manufacturer or product string, and answers the version query with `01` ("v1"). |
+
+The firmware actually flashed on the button can't be identified beyond that version
+reply; there is no build ID. What was verified against the device is the behaviour
+this document relies on: the vendor interface layout, 64-byte frames, `55 55 55 <cmd>`
+ACKs for every command Asyno sends, the `01` version reply, persistence across
+replugging, and plain keys being held while pressed. Asyno's driver
+(`internal/devices/ch552`) reproduces the reference tool's frames, order and timeouts
+byte for byte; `TestBindSendsReferenceSequence` enforces it.
 
 ## Interfaces
 

@@ -12,15 +12,22 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"asyno/internal/application"
 )
 
 const maxBody = 1 << 10
 
+// RequestHeader must accompany every /api request. A cross-site page can't add a custom
+// header without a CORS preflight, which this server never approves, so this keeps
+// other sites from triggering device conversations, even read-only status handshakes,
+// through the user's browser.
+const RequestHeader = "X-Asyno-Request"
+
 // New returns the workspace handler. It must be served on a loopback address; it also
-// rejects requests whose Host or Origin isn't loopback (DNS rebinding and cross-site
-// requests from pages open in the same browser).
+// rejects requests whose Host isn't loopback (DNS rebinding), and any /api request that
+// isn't from the workspace page itself (see RequestHeader).
 func New(svc *application.Service, assets fs.FS, log *slog.Logger) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/devices", func(w http.ResponseWriter, r *http.Request) {
@@ -88,7 +95,16 @@ func guard(next http.Handler) http.Handler {
 			writeJSON(w, http.StatusForbidden, errorBody("forbidden", "Requests must be addressed to localhost.", ""))
 			return
 		}
-		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			if r.Header.Get(RequestHeader) == "" {
+				writeJSON(w, http.StatusForbidden, errorBody("forbidden", "API requests must come from the Asyno workspace.", ""))
+				return
+			}
+			// Defence in depth for browsers that send these headers.
+			if site := r.Header.Get("Sec-Fetch-Site"); site != "" && site != "same-origin" && site != "none" {
+				writeJSON(w, http.StatusForbidden, errorBody("forbidden", "Cross-site requests are not allowed.", ""))
+				return
+			}
 			if origin := r.Header.Get("Origin"); origin != "" {
 				u, err := url.Parse(origin)
 				if err != nil || !isLoopbackHost(u.Host) {
@@ -96,8 +112,8 @@ func guard(next http.Handler) http.Handler {
 					return
 				}
 			}
-			// A JSON content type can't be sent cross-site without a CORS preflight,
-			// which this server never approves.
+		}
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			if mt, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); mt != "application/json" {
 				writeJSON(w, http.StatusUnsupportedMediaType, errorBody("bad_request", "Content-Type must be application/json.", ""))
 				return

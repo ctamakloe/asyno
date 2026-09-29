@@ -28,8 +28,11 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
+// Every API call carries X-Asyno-Request; the server rejects /api requests without it
+// (see internal/server RequestHeader).
 async function api(path, options = {}) {
-  const res = await fetch(path, options);
+  const headers = { "X-Asyno-Request": "1", ...(options.headers || {}) };
+  const res = await fetch(path, { ...options, headers });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw body.error || { message: `Request failed (${res.status}).` };
   return body;

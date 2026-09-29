@@ -118,8 +118,12 @@ another app acting on it, like a dictation app pasting its transcript with ⌘V.
 Input Monitoring ("receive keystrokes from any application"); it never asks for that
 permission.
 
-The server listens on loopback only, rejects requests addressed to any other host name
-(DNS rebinding) and cross-site requests, and exposes only these operations:
+The server listens on loopback only and rejects requests addressed to any other host
+name (DNS rebinding). Every `/api` request must carry an `X-Asyno-Request` header, which
+other websites can't add without a CORS preflight the server never approves, so no page
+you visit can make your browser talk to the button, not even a read-only status check.
+Requests marked cross-site (`Sec-Fetch-Site`) or from a non-loopback `Origin` are refused
+too. It exposes only these operations:
 
 | Endpoint | Purpose |
 |---|---|
