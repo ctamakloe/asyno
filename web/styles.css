@@ -13,6 +13,7 @@
   --warn-bg: #fdf5e2;
   --warn: #7a5a00;
   --off: #a3a39c;
+  --danger-text: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -31,6 +32,7 @@
     --warn-bg: #2b2616;
     --warn: #e7c66b;
     --off: #6b6b66;
+    --danger-text: #2e1a19;
   }
 }
 
@@ -60,6 +62,13 @@ body {
   padding: 28px;
   display: grid;
   gap: 28px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
 }
 
 .brand {
@@ -201,3 +210,41 @@ button.secondary {
   border: 1px solid var(--line);
   font-weight: 500;
 }
+
+/* Workspace-level control: deliberately low-key next to the device actions. */
+button.quiet {
+  justify-self: auto;
+  min-width: 0;
+  padding: 4px 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+button.quiet:hover:not(:disabled) { color: var(--text); }
+
+button.danger { background: var(--err); color: var(--danger-text); }
+
+code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+dialog {
+  width: min(360px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--text);
+}
+
+dialog::backdrop { background: rgb(0 0 0 / 0.35); }
+
+.dialog-body { display: grid; gap: 12px; padding: 22px; margin: 0; }
+
+.dialog-title { margin: 0; font-size: 16px; font-weight: 600; }
+
+.dialog-body .hint { margin: 0; }
+
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+.dialog-actions button { min-width: 0; padding: 8px 16px; }

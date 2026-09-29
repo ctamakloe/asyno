@@ -243,6 +243,8 @@ func (c *command) keys() {
 	c.out("  Letters, digits, Space, Enter, Tab and Backspace also type normally.\n")
 }
 
+var errStoppedFromWorkspace = errors.New("stopped from the workspace")
+
 func (c *command) open(ctx context.Context) error {
 	ln, err := c.env.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", c.opts.port))
 	if err != nil && !c.opts.portSet {
@@ -251,8 +253,12 @@ func (c *command) open(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("couldn't start the workspace on 127.0.0.1:%d: %w", c.opts.port, err)
 	}
+	// The workspace's Stop server button cancels this context, so it shuts down exactly
+	// like Ctrl-C does.
+	ctx, stop := context.WithCancelCause(ctx)
+	defer stop(nil)
 	srv := &http.Server{
-		Handler:           server.New(c.svc, web.Assets, c.log),
+		Handler:           server.New(c.svc, web.Assets, c.log, func() { stop(errStoppedFromWorkspace) }),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	errc := make(chan error, 1)
@@ -268,6 +274,9 @@ func (c *command) open(ctx context.Context) error {
 
 	select {
 	case <-ctx.Done():
+		if context.Cause(ctx) == errStoppedFromWorkspace {
+			c.out("Stopped from the workspace.\n")
+		}
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
 		return srv.Shutdown(shutdownCtx)

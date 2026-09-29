@@ -22,7 +22,7 @@ func button(id string) *fake.Device {
 
 func newServer(drv *fake.Driver) http.Handler {
 	assets := fstest.MapFS{"index.html": {Data: []byte("<h1>Acyno</h1>")}}
-	return New(application.New(nil, drv), assets, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return New(application.New(nil, drv), assets, slog.New(slog.NewTextHandler(io.Discard, nil)), nil)
 }
 
 func do(h http.Handler, method, path, body string, header map[string]string) (*httptest.ResponseRecorder, map[string]any) {
@@ -209,5 +209,40 @@ func TestCrossSiteCannotReachDevices(t *testing.T) {
 	}
 	if rec, _ := do(h, "GET", "/", "", map[string]string{RequestHeader: ""}); rec.Code != 200 {
 		t.Errorf("page itself should load without the API header: %d", rec.Code)
+	}
+}
+
+func TestShutdownEndpoint(t *testing.T) {
+	stops := 0
+	assets := fstest.MapFS{"index.html": {Data: []byte("<h1>Acyno</h1>")}}
+	h := New(application.New(nil, &fake.Driver{}), assets, slog.New(slog.NewTextHandler(io.Discard, nil)),
+		func() { stops++ })
+
+	// Same protection as the other state-changing endpoints.
+	for name, header := range map[string]map[string]string{
+		"no workspace header": {RequestHeader: ""},
+		"cross-site Origin":   {"Origin": "https://evil.example"},
+		"cross-site fetch":    {"Sec-Fetch-Site": "cross-site"},
+		"simple content type": {"Content-Type": "text/plain"},
+	} {
+		if rec, _ := do(h, "POST", "/api/shutdown", `{}`, header); rec.Code/100 != 4 {
+			t.Errorf("%s: %d", name, rec.Code)
+		}
+	}
+	if rec, _ := do(h, "GET", "/api/shutdown", "", nil); rec.Code/100 == 2 {
+		t.Errorf("GET: %d", rec.Code)
+	}
+	if stops != 0 {
+		t.Fatalf("rejected requests stopped the server %d times", stops)
+	}
+
+	rec, body := do(h, "POST", "/api/shutdown", `{}`, map[string]string{"Origin": "http://127.0.0.1:7676"})
+	if rec.Code != 202 || body["stopping"] != true || stops != 1 {
+		t.Fatalf("shutdown: %d %v stops=%d", rec.Code, body, stops)
+	}
+
+	// Without a stop function (not served by `acyno open`) there is no shutdown endpoint.
+	if rec, _ := do(newServer(&fake.Driver{}), "POST", "/api/shutdown", `{}`, nil); rec.Code == 202 {
+		t.Error("shutdown accepted without a stop function")
 	}
 }

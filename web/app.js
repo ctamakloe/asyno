@@ -14,6 +14,8 @@ const state = {
   checkNote: null,    // { text, warn } shown under the key assignment
   busy: false,
   loadError: null,
+  stopped: false,     // after Stop server: the page is inert
+  pollTimer: null,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -172,6 +174,7 @@ function onCheckBlur() {
 }
 
 async function poll() {
+  if (state.stopped) return;
   try {
     const { devices } = await api("/api/devices");
     state.devices = devices;
@@ -320,6 +323,7 @@ function render() {
 
   renderAssignment(selected);
   form.hidden = !state.lastSeen && !selected;
+  $("stop").disabled = state.busy; // let a bind finish writing to the button first
   $("bind").disabled = !selected || state.busy;
   $("bind").textContent = state.busy ? "Binding…" : "Bind key";
 }
@@ -360,7 +364,45 @@ async function bind(event) {
   }
 }
 
+// Stop server asks the Go side to shut down the same way Ctrl-C does; the server
+// answers first, then stops. The dialog confirms because the page can't undo it.
+function openStopDialog() {
+  stopCheck();
+  state.checkNote = null;
+  render();
+  $("stop-error").hidden = true;
+  $("stop-dialog").showModal();
+}
+
+async function stopServer() {
+  const confirm = $("stop-confirm");
+  confirm.disabled = true;
+  confirm.textContent = "Stopping…";
+  try {
+    await api("/api/shutdown", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+  } catch (err) {
+    const e = $("stop-error");
+    e.textContent = `Couldn't stop Acyno: ${err.message || "no response"}.`;
+    e.hidden = false;
+    confirm.disabled = false;
+    confirm.textContent = "Stop server";
+    return;
+  }
+  state.stopped = true;
+  clearInterval(state.pollTimer);
+  $("stop-dialog").close();
+  $("workspace").hidden = true;
+  $("stopped").hidden = false;
+  document.title = "Acyno (stopped)";
+}
+
 async function start() {
+  $("stop").addEventListener("click", openStopDialog);
+  $("stop-confirm").addEventListener("click", stopServer);
   $("bind-form").addEventListener("submit", bind);
   $("check").addEventListener("click", () => {
     if (state.capture) stopCheck();
@@ -374,7 +416,7 @@ async function start() {
     state.loadError = err;
   }
   await poll();
-  setInterval(poll, POLL_MS);
+  state.pollTimer = setInterval(poll, POLL_MS);
 }
 
 start();

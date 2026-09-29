@@ -208,6 +208,50 @@ func TestOpenServesOnLoopback(t *testing.T) {
 	}
 }
 
+func TestOpenStopsFromWorkspace(t *testing.T) {
+	opened := make(chan string, 1)
+	stdout := &syncBuffer{}
+	done := make(chan int)
+	go func() {
+		done <- Run(context.Background(), []string{"open", "--port", "0"}, Env{
+			Stdout: stdout, Stderr: io.Discard,
+			NewService: func(*slog.Logger) *application.Service {
+				return application.New(nil, &fake.Driver{})
+			},
+			OpenBrowser: func(url string) error { opened <- url; return nil },
+			Listen:      net.Listen,
+		})
+	}()
+	var url string
+	select {
+	case url = <-opened:
+	case <-time.After(5 * time.Second):
+		t.Fatal("browser never opened")
+	}
+	req, _ := http.NewRequest("POST", url+"api/shutdown", strings.NewReader("{}"))
+	req.Header.Set(server.RequestHeader, "1")
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil || resp.StatusCode != 202 {
+		t.Fatalf("POST shutdown: %v %v", resp, err)
+	}
+	resp.Body.Close()
+	select {
+	case code := <-done:
+		if code != 0 {
+			t.Fatalf("exit %d", code)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("server kept running after Stop server")
+	}
+	stdout.mu <- struct{}{}
+	out := stdout.buf.String()
+	<-stdout.mu
+	if !strings.Contains(out, "Stopped from the workspace.") {
+		t.Errorf("stdout: %q", out)
+	}
+}
+
 // syncBuffer is a goroutine-safe writer for the open test.
 type syncBuffer struct {
 	mu  chan struct{}

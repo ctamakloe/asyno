@@ -115,6 +115,10 @@ current ones.
 It shows the connected button, notices when it is unplugged or reconnected, and binds
 keys through the same service as the CLI.
 
+The server keeps running until you stop it: closing the tab doesn't stop it, so you can
+reopen the URL at any time. Stop it with Ctrl-C in the terminal, or with **Stop server**
+at the top of the page, which asks for confirmation and then shuts down the same way.
+
 **Key assignment.** The 5131:2019 firmware can't report its key, so the page shows the
 newest of two things, each labelled for what it is:
 
@@ -150,6 +154,7 @@ too. It exposes only these operations:
 | `GET /api/keys` | Supported keys, groups, recommendations, notices |
 | `GET /api/devices/{id}/status` | Handshake with the button; firmware version, key if readable |
 | `POST /api/devices/{id}/binding` `{"key":"F13"}` | Bind a key |
+| `POST /api/shutdown` `{}` | Stop the workspace server (only when started by `acyno open`) |
 
 There is intentionally no endpoint for sending raw HID data.
 

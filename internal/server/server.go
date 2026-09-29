@@ -28,7 +28,11 @@ const RequestHeader = "X-Acyno-Request"
 // New returns the workspace handler. It must be served on a loopback address; it also
 // rejects requests whose Host isn't loopback (DNS rebinding), and any /api request that
 // isn't from the workspace page itself (see RequestHeader).
-func New(svc *application.Service, assets fs.FS, log *slog.Logger) http.Handler {
+//
+// stop, if non-nil, backs POST /api/shutdown. It should only ask the caller to shut the
+// server down (the same path as Ctrl-C), not stop it itself: the handler still has to
+// finish its response.
+func New(svc *application.Service, assets fs.FS, log *slog.Logger, stop func()) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/devices", func(w http.ResponseWriter, r *http.Request) {
 		devs, err := svc.Devices()
@@ -66,6 +70,13 @@ func New(svc *application.Service, assets fs.FS, log *slog.Logger) http.Handler 
 		}
 		writeJSON(w, http.StatusOK, res)
 	})
+	if stop != nil {
+		mux.HandleFunc("POST /api/shutdown", func(w http.ResponseWriter, r *http.Request) {
+			log.Info("stop requested from the workspace")
+			writeJSON(w, http.StatusAccepted, map[string]any{"stopping": true})
+			stop()
+		})
+	}
 	mux.Handle("GET /", http.FileServerFS(assets))
 	return guard(mux)
 }
