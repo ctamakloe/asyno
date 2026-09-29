@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asyno</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="card">
+    <header class="brand">Asyno</header>
+
+    <section aria-labelledby="device-label">
+      <p class="label" id="device-label">Connected button</p>
+      <div id="device" class="device" aria-live="polite">
+        <p class="device-name">Looking for buttons…</p>
+      </div>
+    </section>
+
+    <section id="assignment" aria-labelledby="assignment-label" hidden>
+      <p class="label" id="assignment-label">Key assignment</p>
+      <div class="assignment-row">
+        <p id="assignment-key" class="current-key" aria-live="polite">Unknown</p>
+        <button type="button" id="check" class="secondary">Check key</button>
+      </div>
+      <p id="assignment-detail" class="hint"></p>
+    </section>
+
+    <form id="bind-form" class="bind" hidden>
+      <label for="key" class="question">What should the button do?</label>
+      <select id="key" name="key"></select>
+      <p id="notice" class="notice" hidden></p>
+      <button type="submit" id="bind">Bind key</button>
+      <p id="result" class="result" role="status" hidden></p>
+    </form>
+  </main>
+</body>
+</html>
