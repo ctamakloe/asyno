@@ -58,6 +58,21 @@ command, so the bound key can't be reported.
 4. `0x01` with the key's usage in all 10 slots (a single button is wired to one
    unknown slot; unwired slots never fire).
 
+A modifier (HID usages `0xE0`–`0xE7`) can't go in the key-code table. The firmware
+builds byte 0 of the keyboard report by OR-ing the `0x02` bitmask of every pressed slot
+(`main.c`, `sp_key_code`), using the standard modifier bits (`01` Left Control, `02`
+Left Shift, `04` Left Option, `08` Left Command, `10`–`80` the right-hand ones). Key
+code `0` adds no key to the report. So a modifier binding replaces step 4 with:
+
+4. `0x01` with `00` in all 10 slots, so the old key can't fire alongside the new
+   modifier even if the next write fails.
+5. `0x02` with the modifier's bit in all 10 slots.
+
+The firmware sends the modifier for as long as the button is held and a release report
+when it isn't, like a plain key. Verified on 2026-11-19: Right Option and Right Command
+binds were acknowledged at every step, and each press reached the browser as that
+modifier alone. `TestBindModifierSequence` pins the frames.
+
 Plain keys (not macros) are held for as long as the button is held, which
 hold-to-talk apps need. Macro mode taps instead.
 

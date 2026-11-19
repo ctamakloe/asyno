@@ -146,13 +146,13 @@ func (d *Device) ReadConfiguration() (devices.Configuration, error) {
 }
 
 // BindKey handshakes first, so nothing is written to firmware that doesn't speak this
-// protocol, then clears the other tables and writes k to every key slot. Every write
-// must be acknowledged.
+// protocol, then clears the other tables and writes k to every key slot (the key-code
+// table, or the modifier table for a modifier). Every write must be acknowledged.
 func (d *Device) BindKey(k keys.Key) error {
 	return d.withSession(func(s *session) error {
 		if _, err := s.handshake(); err != nil {
 			return err
 		}
-		return s.bind(k.HIDUsage())
+		return s.bind(k)
 	})
 }

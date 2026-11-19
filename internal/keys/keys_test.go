@@ -75,3 +75,49 @@ func TestMacOSNotices(t *testing.T) {
 		t.Error("F13 should be recommended with no notice")
 	}
 }
+
+func TestModifiers(t *testing.T) {
+	// HID usages 0xE0–0xE7 and their bits in the keyboard report's modifier byte.
+	want := map[string]struct{ usage, bit byte }{
+		"Left Control": {0xe0, 0x01}, "Left Shift": {0xe1, 0x02},
+		"Left Option": {0xe2, 0x04}, "Left Command": {0xe3, 0x08},
+		"Right Control": {0xe4, 0x10}, "Right Shift": {0xe5, 0x20},
+		"Right Option": {0xe6, 0x40}, "Right Command": {0xe7, 0x80},
+	}
+	for name, w := range want {
+		k, err := Parse(name)
+		if err != nil {
+			t.Fatalf("Parse(%q): %v", name, err)
+		}
+		bit, ok := k.ModifierBit()
+		if k.Group != GroupModifiers || k.HIDUsage() != w.usage || !ok || bit != w.bit {
+			t.Errorf("%s: group %q usage 0x%02x bit 0x%02x/%v, want 0x%02x 0x%02x",
+				name, k.Group, k.HIDUsage(), bit, ok, w.usage, w.bit)
+		}
+		if k.Notice == "" || k.Recommended {
+			t.Errorf("%s should carry a notice and not be recommended", name)
+		}
+	}
+	for _, n := range []string{"F13", "A", "Space"} {
+		k, _ := Parse(n)
+		if _, ok := k.ModifierBit(); ok {
+			t.Errorf("%s reported as a modifier", n)
+		}
+	}
+}
+
+func TestModifierAliases(t *testing.T) {
+	for in, want := range map[string]string{
+		"cmd": "Left Command", "Command": "Left Command", "right cmd": "Right Command",
+		"RightCmd": "Right Command", "rightcommand": "Right Command",
+		"option": "Left Option", "opt": "Left Option", "alt": "Left Option",
+		"right option": "Right Option", "RightOption": "Right Option", "right alt": "Right Option",
+		"ctrl": "Left Control", "right ctrl": "Right Control", "shift": "Left Shift",
+		"RightShift": "Right Shift", "leftopt": "Left Option",
+	} {
+		k, err := Parse(in)
+		if err != nil || k.Name != want {
+			t.Errorf("Parse(%q) = %q, %v; want %q", in, k.Name, err, want)
+		}
+	}
+}

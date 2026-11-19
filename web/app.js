@@ -84,6 +84,13 @@ const MODIFIER_CODES = new Set([
   "ShiftLeft", "ShiftRight", "CapsLock", "Fn", "FnLock",
 ]);
 
+// Modifiers a button can be bound to. CapsLock and Fn aren't HID modifiers.
+const MODIFIER_NAMES = {
+  MetaLeft: "Left Command", MetaRight: "Right Command", AltLeft: "Left Option",
+  AltRight: "Right Option", ControlLeft: "Left Control", ControlRight: "Right Control",
+  ShiftLeft: "Left Shift", ShiftRight: "Right Shift",
+};
+
 function modifierLabel(e) {
   return (e.ctrlKey ? "⌃" : "") + (e.altKey ? "⌥" : "") + (e.shiftKey ? "⇧" : "") +
     (e.metaKey ? "⌘" : "") + (keyNameFromEvent(e) || e.key || e.code);
@@ -122,6 +129,7 @@ function startCheck() {
     text: "Make sure no other app is currently using the button's shortcut. If nothing appears, temporarily disable that shortcut and try again.",
   };
   window.addEventListener("keydown", onCheckKey, true);
+  window.addEventListener("keyup", onCheckKeyUp, true);
   window.addEventListener("blur", onCheckBlur);
   render();
 }
@@ -131,16 +139,29 @@ function stopCheck() {
   clearTimeout(state.capture.timer);
   state.capture = null;
   window.removeEventListener("keydown", onCheckKey, true);
+  window.removeEventListener("keyup", onCheckKeyUp, true);
   window.removeEventListener("blur", onCheckBlur);
+}
+
+function detect(id, name) {
+  state.detected[id] = { name, at: Date.now() };
+  state.checkNote = null;
 }
 
 function onCheckKey(e) {
   if (e.repeat) return;
-  // The button sends a plain key: Acyno clears modifiers when binding. So a modified
-  // press can't be the button. It is usually another app acting on it, e.g. a dictation
-  // app pasting its transcript with ⌘V after reacting to the button (observed with
-  // FluidVoice on F13). Keep waiting, but say what happened.
-  if (MODIFIER_CODES.has(e.code)) return;
+  // A modifier counts only once it is released with nothing pressed in between (see
+  // onCheckKeyUp): ⌘V from another app also starts with a ⌘ keydown.
+  if (MODIFIER_CODES.has(e.code)) {
+    state.capture.pendingModifier = MODIFIER_NAMES[e.code] ? e.code : null;
+    return;
+  }
+  state.capture.pendingModifier = null;
+  // The button sends one plain key or one modifier on its own, never both: binding
+  // clears the other tables. So a modified press can't be the button. It is usually
+  // another app acting on it, e.g. a dictation app pasting its transcript with ⌘V after
+  // reacting to the button (observed with FluidVoice on F13). Keep waiting, but say what
+  // happened.
   if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) {
     state.checkNote = {
       text: `Ignored ${modifierLabel(e)} sent while waiting. A dictation or shortcut app ` +
@@ -157,11 +178,21 @@ function onCheckKey(e) {
   stopCheck();
   const name = keyNameFromEvent(e);
   if (name) {
-    state.detected[id] = { name, at: Date.now() };
-    state.checkNote = null;
+    detect(id, name);
   } else {
     state.checkNote = { text: `Detected a key Acyno can't bind (${e.code || e.key || "unknown"}).`, warn: true };
   }
+  render();
+}
+
+// A button bound to a modifier sends it alone: down, then up, with no key in between.
+function onCheckKeyUp(e) {
+  if (!state.capture || e.code !== state.capture.pendingModifier) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const id = state.capture.deviceId;
+  stopCheck();
+  detect(id, MODIFIER_NAMES[e.code]);
   render();
 }
 

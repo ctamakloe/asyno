@@ -155,7 +155,9 @@ func TestDevicesAndStatus(t *testing.T) {
 func TestKeysAndHelp(t *testing.T) {
 	r := run(t, &fake.Driver{}, "keys")
 	if r.code != 0 || !strings.Contains(r.stdout, "Recommended  F13 F16 F17 F18 F19 F20") ||
-		!strings.Contains(r.stdout, "F14  macOS uses F14") {
+		!strings.Contains(r.stdout, "F14  macOS uses F14") ||
+		!strings.Contains(r.stdout, "Modifiers      Left Control, Left Shift, Left Option, Left Command, Right Control,") ||
+		!strings.Contains(r.stdout, `acyno bind "Right Option"`) {
 		t.Fatalf("%+v", r)
 	}
 	if r := run(t, &fake.Driver{}, "help"); r.code != 0 || !strings.Contains(r.stdout, "acyno bind <key>") {

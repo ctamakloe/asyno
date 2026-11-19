@@ -9,6 +9,7 @@ import (
 
 	"acyno/internal/devices"
 	"acyno/internal/hid"
+	"acyno/internal/keys"
 )
 
 // Protocol of the CH552 macro-key firmware from github.com/TabbycatPie/CustomKeyboard
@@ -162,14 +163,26 @@ func (s *session) send(cmd byte, data []byte) error {
 	return nil
 }
 
-func (s *session) bind(usage byte) error {
+// bind programs a plain key exactly as the reference tool does. A modifier (k has a
+// ModifierBit) can't go in the key-code table; the firmware ORs each pressed slot's
+// modifier bitmask into the report's modifier byte instead (main.c, sp_key_code), and
+// holds it like a plain key. So for a modifier the key codes are written as zero, which
+// adds no key to the report, and the modifier table is written last.
+func (s *session) bind(k keys.Key) error {
 	zeros := make([]byte, 34)
 	for _, c := range clearSequence {
 		if err := s.send(c.cmd, zeros[:c.n]); err != nil {
 			return err
 		}
 	}
-	return s.send(cmdKeyCode, bytes.Repeat([]byte{usage}, keySlots))
+	bit, isMod := k.ModifierBit()
+	if !isMod {
+		return s.send(cmdKeyCode, bytes.Repeat([]byte{k.HIDUsage()}, keySlots))
+	}
+	if err := s.send(cmdKeyCode, zeros[:keySlots]); err != nil {
+		return err
+	}
+	return s.send(cmdModifiers, bytes.Repeat([]byte{bit}, keySlots))
 }
 
 func head(r []byte) []byte { return r[:min(8, len(r))] }

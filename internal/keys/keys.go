@@ -15,6 +15,7 @@ const (
 	GroupFunction   Group = "Function keys"
 	GroupEditing    Group = "Editing"
 	GroupNavigation Group = "Navigation"
+	GroupModifiers  Group = "Modifiers"
 	GroupLetters    Group = "Letters"
 	GroupDigits     Group = "Digits"
 )
@@ -30,6 +31,16 @@ type Key struct {
 
 // HIDUsage is the key's USB HID keyboard usage code. For device drivers only.
 func (k Key) HIDUsage() byte { return k.usage }
+
+// ModifierBit reports whether k is a modifier (usages 0xE0–0xE7) and, if so, its bit in
+// the keyboard report's modifier byte. HID orders both the same way: Left Control is
+// 0xE0 and bit 0, through Right Command at 0xE7 and bit 7. For device drivers only.
+func (k Key) ModifierBit() (byte, bool) {
+	if k.usage < 0xe0 || k.usage > 0xe7 {
+		return 0, false
+	}
+	return 1 << (k.usage - 0xe0), true
+}
 
 func (k Key) String() string { return k.Name }
 
@@ -49,6 +60,7 @@ const (
 	noticeF14    = "macOS uses F14 to lower display brightness."
 	noticeF15    = "macOS uses F15 to raise display brightness."
 	noticeF21up  = "macOS has no key code for F21–F24, so most apps won't see this key."
+	noticeMod    = "Acts like holding the real key, so anything you press while the button is down becomes a shortcut."
 )
 
 func add(name string, g Group, usage byte, recommended bool, notice string, aliases ...string) {
@@ -92,6 +104,29 @@ func init() {
 	add("End", GroupNavigation, 0x4d, false, "")
 	add("Page Up", GroupNavigation, 0x4b, false, "", "PageUp", "PgUp")
 	add("Page Down", GroupNavigation, 0x4e, false, "", "PageDown", "PgDn")
+
+	// Modifiers in HID usage order. Each takes "Left X", "LeftX" and, for the left key
+	// only, plain "X" ("cmd", "option"), matching what a bare modifier means on a Mac.
+	// Dictation apps often want a specific side (Right Option), so both are offered.
+	mods := []struct {
+		name  string
+		alias []string
+	}{
+		{"Control", []string{"Ctrl"}}, {"Shift", nil},
+		{"Option", []string{"Opt", "Alt"}}, {"Command", []string{"Cmd"}},
+	}
+	for side, sideName := range []string{"Left", "Right"} {
+		for i, m := range mods {
+			var aliases []string
+			for _, n := range append([]string{m.name}, m.alias...) {
+				aliases = append(aliases, sideName+n, sideName+" "+n)
+				if sideName == "Left" {
+					aliases = append(aliases, n)
+				}
+			}
+			add(sideName+" "+m.name, GroupModifiers, byte(0xe0+4*side+i), false, noticeMod, aliases...)
+		}
+	}
 
 	for i := 0; i < 26; i++ {
 		add(string(rune('A'+i)), GroupLetters, byte(0x04+i), false, noticeTyping)

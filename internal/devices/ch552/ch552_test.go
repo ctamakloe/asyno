@@ -94,6 +94,32 @@ func TestBindSendsReferenceSequence(t *testing.T) {
 	}
 }
 
+// A modifier goes in the modifier table with the key codes zeroed: the firmware ORs each
+// pressed slot's modifier bitmask into the report's modifier byte, and key code 0 adds
+// no key. Key codes are zeroed before the modifier is written, so a failure part-way
+// can't leave the old key firing together with the new modifier.
+func TestBindModifierSequence(t *testing.T) {
+	tr := &hidtest.Transport{Interfaces: realInterfaces, Respond: ackAll}
+	ropt, _ := keys.Parse("Right Option")
+	if err := onlyDevice(t, tr).BindKey(ropt); err != nil {
+		t.Fatal(err)
+	}
+	want := expectedBindFrames(0x00)
+	mods := make([]byte, reportLen)
+	mods[0] = cmdModifiers
+	copy(mods[1:], bytes.Repeat([]byte{0x40}, 10))
+	want = append(want, mods)
+	got := tr.Writes()
+	if len(got) != len(want) {
+		t.Fatalf("%d writes, want %d", len(got), len(want))
+	}
+	for i := range want {
+		if !bytes.Equal(got[i].Data, want[i]) {
+			t.Errorf("write %d:\n got  % x\n want % x", i, got[i].Data, want[i])
+		}
+	}
+}
+
 func TestReadConfigurationHandshakesOnly(t *testing.T) {
 	tr := &hidtest.Transport{Interfaces: realInterfaces, Respond: ackAll}
 	cfg, err := onlyDevice(t, tr).ReadConfiguration()

@@ -38,7 +38,8 @@ file lock already works on any Unix. A Linux transport would most likely use
 |---|---|---|
 | CH552-based single USB button (TabbycatPie/CustomKeyboard firmware protocol) | `5131:2019` | Tested on macOS 26 / Apple M5 (arm64). Cannot report its current key; Acyno shows the key it last set. |
 
-v1 binds **one physical button to one keyboard key**. No macros, modifiers or
+v1 binds **one physical button to one keyboard key or one modifier** (left or right
+⌘ Command, ⌥ Option, ⌃ Control or ⇧ Shift on its own). No macros, key combinations or
 multi-step shortcuts.
 
 ## Install
@@ -77,7 +78,10 @@ acyno version              Print the version
     --no-browser           With 'open', don't launch a browser
 ```
 
-Key names are case-insensitive: `F13`, `escape`, `Page Up`, `pgup`, `A`, `7`.
+Key names are case-insensitive: `F13`, `escape`, `Page Up`, `pgup`, `A`, `7`,
+`"Right Option"`. Quote names with spaces, or use the joined forms (`RightOption`,
+`RightCmd`, `LeftCtrl`). `Alt` means Option. `Cmd`, `Option`, `Ctrl` and `Shift` on
+their own mean the left key.
 
 ### Choosing a key
 
@@ -92,6 +96,10 @@ Keys with side effects (Acyno warns when you bind them):
 | F14 / F15 | Lower / raise display brightness |
 | F21–F24 | Nothing: macOS has no key code for them, so most apps can't see them |
 | Letters, digits, Space, Enter, Tab, Backspace | Type as usual |
+| Modifiers (Left/Right Command, Option, Control, Shift) | Held while the button is held, like the real key, so anything typed meanwhile becomes a shortcut |
+
+Modifiers suit hold-to-talk apps that ask for a modifier such as Right Option or Right
+Command. Pick the side the app asks for: many apps can tell left from right.
 
 ### More than one button
 
@@ -135,9 +143,11 @@ If another app uses the button's key as a global shortcut (a dictation app on F1
 example), that app consumes the press and the browser never sees it. Check key then
 reports **No key detected**: temporarily disable that app's shortcut and check again. If
 the page loses focus during a check, the check cancels, so a later keyboard press is
-never mistaken for the button. Presses with ⌘, ⌃, ⌥ or ⇧ held are ignored too: the button
-only ever sends a plain key (binding clears modifiers), and such presses are usually
-another app acting on it, like a dictation app pasting its transcript with ⌘V. Acyno deliberately doesn't work around this with macOS
+never mistaken for the button. A button bound to a modifier is detected when that modifier
+is pressed and released on its own. Key presses with ⌘, ⌃, ⌥ or ⇧ held are ignored: the
+button sends a plain key or a modifier, never both (binding clears the other), and such
+presses are usually another app acting on it, like a dictation app pasting its
+transcript with ⌘V. Acyno deliberately doesn't work around this with macOS
 Input Monitoring ("receive keystrokes from any application"); it never asks for that
 permission.
 
@@ -188,7 +198,7 @@ always recovers it. Acyno guards against causing this; see
 | `internal/hid` | Listing, opening, reading and writing HID interfaces. ~300 lines of C (`hidt_darwin.c`) over IOKit and CoreFoundation, no device knowledge. |
 | `internal/devices` | The generic `Driver` / `Device` interfaces and driver errors. |
 | `internal/devices/ch552` | Everything about 5131:2019: interface selection, frames, command order, ACKs. |
-| `internal/keys` | Canonical key names → USB HID usages, macOS notices. |
+| `internal/keys` | Canonical key names → USB HID usages (modifiers are 0xE0–0xE7), macOS notices. |
 | `internal/application` | Device selection rules, validation, user-facing errors. Used by both interfaces. |
 | `internal/cli`, `internal/server`, `web/` | Presentation only. The workspace is plain HTML/CSS/JS embedded with `go:embed`; no build step. |
 

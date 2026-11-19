@@ -234,13 +234,21 @@ func (c *command) keys() {
 	}
 	c.out("Recommended  %s\n\n", strings.Join(recommended, " "))
 	for _, g := range order {
-		c.out("%-14s %s\n", g, strings.Join(groups[g], " "))
+		sep := " "
+		if strings.Contains(strings.Join(groups[g], ""), " ") {
+			sep = ", " // "Page Up Page Down" would read as four keys
+		}
+		c.out("%-14s %s\n", g, strings.Join(groups[g], sep))
 	}
 	c.out("\nmacOS side effects:\n")
 	for _, k := range notes {
 		c.out("  %-4s %s\n", k.Name, k.Notice)
 	}
 	c.out("  Letters, digits, Space, Enter, Tab and Backspace also type normally.\n")
+	c.out("  Modifiers act like holding the real key: whatever you press with the button held\n")
+	c.out("  becomes a shortcut.\n")
+	c.out("\nQuote names with spaces: acyno bind \"Right Option\" (or RightOption, right alt).\n")
+	c.out("Cmd, Option, Ctrl and Shift alone mean the left key.\n")
 }
 
 var errStoppedFromWorkspace = errors.New("stopped from the workspace")
