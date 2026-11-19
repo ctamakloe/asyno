@@ -4,7 +4,7 @@ import (
 	"errors"
 	"runtime"
 
-	"acyno/internal/devices"
+	"asyno/internal/devices"
 )
 
 // Code identifies a failure for programmatic handling (CLI exit paths, HTTP status).
@@ -48,8 +48,8 @@ func fromDeviceError(err error) *Error {
 	e := &Error{Err: err}
 	switch {
 	case errors.Is(err, devices.ErrUnsupportedPlatform):
-		e.Code, e.Message = CodeUnsupportedPlatform, "Acyno can't talk to USB buttons on this platform."
-		e.Hint = "Acyno currently supports macOS only."
+		e.Code, e.Message = CodeUnsupportedPlatform, "Asyno can't talk to USB buttons on this platform."
+		e.Hint = "Asyno currently supports macOS only."
 	case errors.Is(err, devices.ErrDisconnected):
 		e.Code, e.Message = CodeDisconnected, "The button was disconnected."
 		e.Hint = "Reconnect it and try again."
@@ -57,7 +57,7 @@ func fromDeviceError(err error) *Error {
 		e.Code, e.Message = CodePermission, "The operating system refused access to the button."
 		e.Hint = permissionHint()
 	case errors.Is(err, devices.ErrBusy):
-		e.Code, e.Message = CodeBusy, "The button is busy: another program, or another Acyno command or workspace, is configuring it."
+		e.Code, e.Message = CodeBusy, "The button is busy: another program, or another Asyno command or workspace, is configuring it."
 		e.Hint = "Wait a moment and try again. Close other button configurators if this keeps happening."
 	case errors.Is(err, devices.ErrOpen):
 		e.Code, e.Message = CodeOpenFailed, "Couldn't open the button."
@@ -70,7 +70,7 @@ func fromDeviceError(err error) *Error {
 		e.Hint = "Reconnect it and bind the key again."
 	case errors.Is(err, devices.ErrIncompatible):
 		e.Code, e.Message = CodeIncompatible, "The button didn't answer the configuration handshake. Nothing was written."
-		e.Hint = "Its firmware may not be one Acyno supports yet."
+		e.Hint = "Its firmware may not be one Asyno supports yet."
 	default:
 		e.Code, e.Message = CodeInternal, "Something went wrong talking to the button."
 		e.Hint = "Run again with --verbose for details."
@@ -81,7 +81,7 @@ func fromDeviceError(err error) *Error {
 // permissionHint is the one platform-specific hint: where the user grants access.
 func permissionHint() string {
 	if runtime.GOOS == "darwin" {
-		return "Check System Settings → Privacy & Security → Input Monitoring for the app running Acyno, then try again."
+		return "Check System Settings → Privacy & Security → Input Monitoring for the app running Asyno, then try again."
 	}
 	return "Check that your user account is allowed to access the device, then try again."
 }

@@ -1,4 +1,4 @@
-// Package keys is Acyno's canonical keyboard-key model, shared by the CLI and the
+// Package keys is Asyno's canonical keyboard-key model, shared by the CLI and the
 // workspace. Users deal in names like "F13"; USB HID usage codes stay inside this package
 // and the device drivers.
 package keys

@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"acyno/internal/application"
-	"acyno/internal/devices"
-	"acyno/internal/devices/fake"
-	"acyno/internal/server"
+	"asyno/internal/application"
+	"asyno/internal/devices"
+	"asyno/internal/devices/fake"
+	"asyno/internal/server"
 )
 
 func button(id string) *fake.Device {
@@ -28,7 +28,7 @@ type result struct {
 }
 
 // stores gives each fake driver one persistent store, as the real file store is shared
-// between separate acyno invocations.
+// between separate asyno invocations.
 var stores = map[*fake.Driver]application.Store{}
 
 func run(t *testing.T, drv *fake.Driver, args ...string) result {
@@ -70,10 +70,10 @@ func TestBindErrors(t *testing.T) {
 		want []string
 	}{
 		"no device":   {nil, []string{"bind", "F13"}, 1, []string{"✗ No supported button is connected.", "Plug it in"}},
-		"bad key":     {[]*fake.Device{button("a")}, []string{"bind", "F99"}, 1, []string{`✗ "F99" isn't a key`, "acyno keys"}},
-		"missing key": {nil, []string{"bind"}, 2, []string{"acyno bind F13"}},
+		"bad key":     {[]*fake.Device{button("a")}, []string{"bind", "F99"}, 1, []string{`✗ "F99" isn't a key`, "asyno keys"}},
+		"missing key": {nil, []string{"bind"}, 2, []string{"asyno bind F13"}},
 		"multiple":    {[]*fake.Device{button("a"), button("b")}, []string{"bind", "F13"}, 1, []string{"2 supported buttons", "--device <id>", "    a ", "    b "}},
-		"unknown id":  {[]*fake.Device{button("a")}, []string{"bind", "F13", "--device", "zzz"}, 1, []string{`"zzz"`, "acyno devices"}},
+		"unknown id":  {[]*fake.Device{button("a")}, []string{"bind", "F13", "--device", "zzz"}, 1, []string{`"zzz"`, "asyno devices"}},
 		"bad flag":    {nil, []string{"bind", "F13", "--nope"}, 2, []string{"-nope"}},
 		"unknown cmd": {nil, []string{"frobnicate"}, 2, []string{"Unknown command"}},
 	} {
@@ -135,13 +135,13 @@ func TestDevicesAndStatus(t *testing.T) {
 		t.Fatalf("%+v", r)
 	}
 	r = run(t, drv, "status")
-	for _, w := range []string{"ch552-01110000", "responding (v1)", "unknown (Acyno hasn't configured this button yet)"} {
+	for _, w := range []string{"ch552-01110000", "responding (v1)", "unknown (Asyno hasn't configured this button yet)"} {
 		if !strings.Contains(r.stdout, w) {
 			t.Errorf("status missing %q: %q", w, r.stdout)
 		}
 	}
 	run(t, drv, "bind", "F16")
-	if r = run(t, drv, "status"); !strings.Contains(r.stdout, "F16 (last set by Acyno, ") {
+	if r = run(t, drv, "status"); !strings.Contains(r.stdout, "F16 (last set by Asyno, ") {
 		t.Errorf("status after bind: %q", r.stdout)
 	}
 	if r = run(t, drv, "devices"); !strings.Contains(r.stdout, "last set to F16") {
@@ -157,10 +157,10 @@ func TestKeysAndHelp(t *testing.T) {
 	if r.code != 0 || !strings.Contains(r.stdout, "Recommended  F13 F16 F17 F18 F19 F20") ||
 		!strings.Contains(r.stdout, "F14  macOS uses F14") ||
 		!strings.Contains(r.stdout, "Modifiers      Left Control, Left Shift, Left Option, Left Command, Right Control,") ||
-		!strings.Contains(r.stdout, `acyno bind "Right Option"`) {
+		!strings.Contains(r.stdout, `asyno bind "Right Option"`) {
 		t.Fatalf("%+v", r)
 	}
-	if r := run(t, &fake.Driver{}, "help"); r.code != 0 || !strings.Contains(r.stdout, "acyno bind <key>") {
+	if r := run(t, &fake.Driver{}, "help"); r.code != 0 || !strings.Contains(r.stdout, "asyno bind <key>") {
 		t.Fatalf("%+v", r)
 	}
 	if r := run(t, &fake.Driver{}); r.code != 2 {

@@ -6,7 +6,7 @@ package devices
 import (
 	"errors"
 
-	"acyno/internal/keys"
+	"asyno/internal/keys"
 )
 
 // Capabilities describe optional device features.

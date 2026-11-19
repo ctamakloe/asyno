@@ -1,4 +1,4 @@
-// Package web holds the workspace's static files, embedded into the acyno binary.
+// Package web holds the workspace's static files, embedded into the asyno binary.
 // Plain HTML/CSS/JS with no build step: edit and rebuild with the Go toolchain alone.
 package web
 

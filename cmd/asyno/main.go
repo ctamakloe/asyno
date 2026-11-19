@@ -1,4 +1,4 @@
-// Command acyno configures programmable USB buttons.
+// Command asyno configures programmable USB buttons.
 package main
 
 import (
@@ -12,11 +12,11 @@ import (
 	"runtime"
 	"syscall"
 
-	"acyno/internal/application"
-	"acyno/internal/cli"
-	"acyno/internal/devices"
-	"acyno/internal/devices/ch552"
-	"acyno/internal/hid"
+	"asyno/internal/application"
+	"asyno/internal/cli"
+	"asyno/internal/devices"
+	"asyno/internal/devices/ch552"
+	"asyno/internal/hid"
 )
 
 // version is set at release time with -ldflags "-X main.version=...".
@@ -32,10 +32,10 @@ func main() {
 		Version: version,
 		NewService: func(log *slog.Logger) *application.Service {
 			transport := hid.System()
-			// Per-device locks shared by every acyno process (CLI and workspace).
+			// Per-device locks shared by every asyno process (CLI and workspace).
 			var lockDir string
 			if dir, err := os.UserCacheDir(); err == nil {
-				lockDir = filepath.Join(dir, "Acyno", "locks")
+				lockDir = filepath.Join(dir, "Asyno", "locks")
 			}
 			// Supported hardware: add new drivers here.
 			drivers := []devices.Driver{ch552.NewDriver(transport, log, lockDir)}

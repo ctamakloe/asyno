@@ -14,7 +14,7 @@ import (
 	"net/url"
 	"strings"
 
-	"acyno/internal/application"
+	"asyno/internal/application"
 )
 
 const maxBody = 1 << 10
@@ -23,7 +23,7 @@ const maxBody = 1 << 10
 // header without a CORS preflight, which this server never approves, so this keeps
 // other sites from triggering device conversations, even read-only status handshakes,
 // through the user's browser.
-const RequestHeader = "X-Acyno-Request"
+const RequestHeader = "X-Asyno-Request"
 
 // New returns the workspace handler. It must be served on a loopback address; it also
 // rejects requests whose Host isn't loopback (DNS rebinding), and any /api request that
@@ -108,7 +108,7 @@ func guard(next http.Handler) http.Handler {
 		}
 		if strings.HasPrefix(r.URL.Path, "/api/") {
 			if r.Header.Get(RequestHeader) == "" {
-				writeJSON(w, http.StatusForbidden, errorBody("forbidden", "API requests must come from the Acyno workspace.", ""))
+				writeJSON(w, http.StatusForbidden, errorBody("forbidden", "API requests must come from the Asyno workspace.", ""))
 				return
 			}
 			// Defence in depth for browsers that send these headers.

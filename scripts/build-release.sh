@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds a universal (arm64 + x86_64) macOS acyno binary into dist/.
+# Builds a universal (arm64 + x86_64) macOS asyno binary into dist/.
 #
 #   scripts/build-release.sh 0.1.0
 #   CODESIGN_IDENTITY="Developer ID Application: …" scripts/build-release.sh 0.1.0
@@ -16,24 +16,24 @@ mkdir -p "$out"
 build() {
 	CGO_ENABLED=1 GOOS=darwin GOARCH=$1 CC="clang -arch $2" \
 		go build -trimpath -ldflags "-s -w -X main.version=$version" \
-		-o "$out/acyno-$1" ./cmd/acyno
+		-o "$out/asyno-$1" ./cmd/asyno
 }
 build arm64 arm64
 build amd64 x86_64
 
-lipo -create -output "$out/acyno" "$out/acyno-arm64" "$out/acyno-amd64"
-rm "$out/acyno-arm64" "$out/acyno-amd64"
+lipo -create -output "$out/asyno" "$out/asyno-arm64" "$out/asyno-amd64"
+rm "$out/asyno-arm64" "$out/asyno-amd64"
 
 # The linker signs arm64 automatically but not x86_64, and lipo's output carries no
 # valid signature for the whole file, so sign explicitly. Apple Silicon refuses to run
 # unsigned code.
 if [ "$identity" = "-" ]; then
-	codesign --force --sign - "$out/acyno"
+	codesign --force --sign - "$out/asyno"
 else
-	codesign --force --options runtime --timestamp --sign "$identity" "$out/acyno"
+	codesign --force --options runtime --timestamp --sign "$identity" "$out/asyno"
 fi
-codesign --verify "$out/acyno"
+codesign --verify "$out/asyno"
 
-tar -C "$out" -czf "$out/acyno-$version-darwin-universal.tar.gz" acyno
-lipo -info "$out/acyno"
-shasum -a 256 "$out/acyno-$version-darwin-universal.tar.gz"
+tar -C "$out" -czf "$out/asyno-$version-darwin-universal.tar.gz" asyno
+lipo -info "$out/asyno"
+shasum -a 256 "$out/asyno-$version-darwin-universal.tar.gz"

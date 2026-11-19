@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"acyno/internal/hid"
+	"asyno/internal/hid"
 )
 
 // Write is one output report a driver sent.

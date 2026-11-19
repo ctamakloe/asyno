@@ -1,4 +1,4 @@
-// Package cli is Acyno's command-line interface. It only parses arguments and formats
+// Package cli is Asyno's command-line interface. It only parses arguments and formats
 // results; every operation goes through application.Service.
 package cli
 
@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"acyno/internal/application"
-	"acyno/internal/server"
-	"acyno/web"
+	"asyno/internal/application"
+	"asyno/internal/server"
+	"asyno/web"
 )
 
 const DefaultPort = 7676
@@ -31,15 +31,15 @@ type Env struct {
 	Version     string
 }
 
-const usage = `Acyno configures programmable USB buttons.
+const usage = `Asyno configures programmable USB buttons.
 
 Usage:
-  acyno devices              List connected supported buttons
-  acyno status               Show a button's status
-  acyno bind <key>           Permanently bind a key to the button, e.g. acyno bind F13
-  acyno keys                 List the keys a button can be bound to
-  acyno open                 Open the Acyno workspace in your browser
-  acyno version              Print the version
+  asyno devices              List connected supported buttons
+  asyno status               Show a button's status
+  asyno bind <key>           Permanently bind a key to the button, e.g. asyno bind F13
+  asyno keys                 List the keys a button can be bound to
+  asyno open                 Open the Asyno workspace in your browser
+  asyno version              Print the version
 
 Flags:
   -d, --device <id>          Which button to use when more than one is connected
@@ -72,12 +72,12 @@ func Run(ctx context.Context, args []string, env Env) int {
 		fmt.Fprint(env.Stdout, usage)
 		return 0
 	case "version", "--version":
-		fmt.Fprintln(env.Stdout, "acyno", env.Version)
+		fmt.Fprintln(env.Stdout, "asyno", env.Version)
 		return 0
 	}
 
 	var opts options
-	fs := flag.NewFlagSet("acyno "+cmd, flag.ContinueOnError)
+	fs := flag.NewFlagSet("asyno "+cmd, flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	fs.StringVar(&opts.device, "device", "", "")
 	fs.StringVar(&opts.device, "d", "", "")
@@ -87,7 +87,7 @@ func Run(ctx context.Context, args []string, env Env) int {
 	fs.BoolVar(&opts.noBrowser, "no-browser", false, "")
 	pos, err := parseInterspersed(fs, rest)
 	if err != nil {
-		fmt.Fprintf(env.Stderr, "✗ %v\n\nRun 'acyno help' for usage.\n", err)
+		fmt.Fprintf(env.Stderr, "✗ %v\n\nRun 'asyno help' for usage.\n", err)
 		return 2
 	}
 	fs.Visit(func(f *flag.Flag) { opts.portSet = opts.portSet || f.Name == "port" })
@@ -101,14 +101,14 @@ func Run(ctx context.Context, args []string, env Env) int {
 	wantArgs := map[string]int{"devices": 0, "status": 0, "keys": 0, "open": 0, "bind": 1}
 	n, known := wantArgs[cmd]
 	if !known {
-		fmt.Fprintf(env.Stderr, "✗ Unknown command %q.\n\nRun 'acyno help' for usage.\n", cmd)
+		fmt.Fprintf(env.Stderr, "✗ Unknown command %q.\n\nRun 'asyno help' for usage.\n", cmd)
 		return 2
 	}
 	if len(pos) != n {
 		if cmd == "bind" {
-			fmt.Fprintln(env.Stderr, "✗ Tell Acyno which key to bind, e.g. acyno bind F13")
+			fmt.Fprintln(env.Stderr, "✗ Tell Asyno which key to bind, e.g. asyno bind F13")
 		} else {
-			fmt.Fprintf(env.Stderr, "✗ 'acyno %s' takes no arguments.\n", cmd)
+			fmt.Fprintf(env.Stderr, "✗ 'asyno %s' takes no arguments.\n", cmd)
 		}
 		return 2
 	}
@@ -166,7 +166,7 @@ func (c *command) devices() error {
 		return nil
 	}
 	for _, d := range devs {
-		last := "not set by Acyno"
+		last := "not set by Asyno"
 		if d.LastSet != nil {
 			last = "last set to " + d.LastSet.Key
 		}
@@ -192,10 +192,10 @@ func (c *command) status() error {
 	case st.Key != nil: // reported by the device itself
 		c.out("  Key       %s\n", st.Key.Name)
 	case st.Device.LastSet != nil:
-		c.out("  Key       %s (last set by Acyno, %s)\n", st.Device.LastSet.Key,
+		c.out("  Key       %s (last set by Asyno, %s)\n", st.Device.LastSet.Key,
 			st.Device.LastSet.At.Local().Format("2 Jan 2006 15:04"))
 	default:
-		c.out("  Key       unknown (Acyno hasn't configured this button yet)\n")
+		c.out("  Key       unknown (Asyno hasn't configured this button yet)\n")
 	}
 	return nil
 }
@@ -247,7 +247,7 @@ func (c *command) keys() {
 	c.out("  Letters, digits, Space, Enter, Tab and Backspace also type normally.\n")
 	c.out("  Modifiers act like holding the real key: whatever you press with the button held\n")
 	c.out("  becomes a shortcut.\n")
-	c.out("\nQuote names with spaces: acyno bind \"Right Option\" (or RightOption, right alt).\n")
+	c.out("\nQuote names with spaces: asyno bind \"Right Option\" (or RightOption, right alt).\n")
 	c.out("Cmd, Option, Ctrl and Shift alone mean the left key.\n")
 }
 
@@ -273,7 +273,7 @@ func (c *command) open(ctx context.Context) error {
 	go func() { errc <- srv.Serve(ln) }()
 
 	url := "http://" + ln.Addr().String() + "/"
-	c.out("Acyno workspace running at %s\nPress Ctrl-C to stop.\n", url)
+	c.out("Asyno workspace running at %s\nPress Ctrl-C to stop.\n", url)
 	if !c.opts.noBrowser && c.env.OpenBrowser != nil {
 		if err := c.env.OpenBrowser(url); err != nil {
 			fmt.Fprintf(c.env.Stderr, "Couldn't open a browser (%v). Open %s yourself.\n", err, url)
@@ -304,11 +304,11 @@ func (c *command) printError(err error) {
 	hint := e.Hint
 	switch e.Code {
 	case application.CodeMultipleDevices:
-		hint += " For example: acyno <command> --device <id>"
+		hint += " For example: asyno <command> --device <id>"
 	case application.CodeUnknownDevice:
-		hint = "Run 'acyno devices' to list connected buttons and their IDs."
+		hint = "Run 'asyno devices' to list connected buttons and their IDs."
 	case application.CodeUnsupportedKey:
-		hint = "Run 'acyno keys' to see the keys you can bind."
+		hint = "Run 'asyno keys' to see the keys you can bind."
 	}
 	if hint != "" {
 		fmt.Fprintf(w, "  %s\n", hint)

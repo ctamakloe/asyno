@@ -11,9 +11,9 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"acyno/internal/application"
-	"acyno/internal/devices"
-	"acyno/internal/devices/fake"
+	"asyno/internal/application"
+	"asyno/internal/devices"
+	"asyno/internal/devices/fake"
 )
 
 func button(id string) *fake.Device {
@@ -21,7 +21,7 @@ func button(id string) *fake.Device {
 }
 
 func newServer(drv *fake.Driver) http.Handler {
-	assets := fstest.MapFS{"index.html": {Data: []byte("<h1>Acyno</h1>")}}
+	assets := fstest.MapFS{"index.html": {Data: []byte("<h1>Asyno</h1>")}}
 	return New(application.New(nil, drv), assets, slog.New(slog.NewTextHandler(io.Discard, nil)), nil)
 }
 
@@ -160,7 +160,7 @@ func TestLoopbackAndCSRFGuards(t *testing.T) {
 
 func TestServesEmbeddedAssets(t *testing.T) {
 	rec, _ := do(newServer(&fake.Driver{}), "GET", "/", "", nil)
-	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "Acyno") {
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "Asyno") {
 		t.Fatalf("%d %s", rec.Code, rec.Body)
 	}
 	if rec.Header().Get("Content-Security-Policy") == "" {
@@ -214,7 +214,7 @@ func TestCrossSiteCannotReachDevices(t *testing.T) {
 
 func TestShutdownEndpoint(t *testing.T) {
 	stops := 0
-	assets := fstest.MapFS{"index.html": {Data: []byte("<h1>Acyno</h1>")}}
+	assets := fstest.MapFS{"index.html": {Data: []byte("<h1>Asyno</h1>")}}
 	h := New(application.New(nil, &fake.Driver{}), assets, slog.New(slog.NewTextHandler(io.Discard, nil)),
 		func() { stops++ })
 
@@ -241,7 +241,7 @@ func TestShutdownEndpoint(t *testing.T) {
 		t.Fatalf("shutdown: %d %v stops=%d", rec.Code, body, stops)
 	}
 
-	// Without a stop function (not served by `acyno open`) there is no shutdown endpoint.
+	// Without a stop function (not served by `asyno open`) there is no shutdown endpoint.
 	if rec, _ := do(newServer(&fake.Driver{}), "POST", "/api/shutdown", `{}`, nil); rec.Code == 202 {
 		t.Error("shutdown accepted without a stop function")
 	}

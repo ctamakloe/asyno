@@ -7,9 +7,9 @@ import (
 	"log/slog"
 	"time"
 
-	"acyno/internal/devices"
-	"acyno/internal/hid"
-	"acyno/internal/keys"
+	"asyno/internal/devices"
+	"asyno/internal/hid"
+	"asyno/internal/keys"
 )
 
 // Protocol of the CH552 macro-key firmware from github.com/TabbycatPie/CustomKeyboard

@@ -5,10 +5,10 @@ import (
 	"errors"
 	"testing"
 
-	"acyno/internal/devices"
-	"acyno/internal/hid"
-	"acyno/internal/hid/hidtest"
-	"acyno/internal/keys"
+	"asyno/internal/devices"
+	"asyno/internal/hid"
+	"asyno/internal/hid/hidtest"
+	"asyno/internal/keys"
 )
 
 // The four interfaces the real button exposes (captured from hardware).

@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Acyno</title>
+  <title>Asyno</title>
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
 </head>
 <body>
   <main id="workspace" class="card">
     <header class="topbar">
-      <span class="brand">Acyno</span>
-      <!-- Controls Acyno itself, not the button, so it stays out of the device UI. -->
+      <span class="brand">Asyno</span>
+      <!-- Controls Asyno itself, not the button, so it stays out of the device UI. -->
       <button type="button" id="stop" class="quiet">Stop server</button>
     </header>
 
@@ -41,16 +41,16 @@
   </main>
 
   <main id="stopped" class="card" hidden>
-    <header class="topbar"><span class="brand">Acyno</span></header>
+    <header class="topbar"><span class="brand">Asyno</span></header>
     <section>
-      <p class="device-name">Acyno has stopped.</p>
-      <p class="device-detail">You can close this tab. To use the workspace again, run <code>acyno open</code> in Terminal.</p>
+      <p class="device-name">Asyno has stopped.</p>
+      <p class="device-detail">You can close this tab. To use the workspace again, run <code>asyno open</code> in Terminal.</p>
     </section>
   </main>
 
   <dialog id="stop-dialog" aria-labelledby="stop-title" aria-describedby="stop-desc">
     <form method="dialog" class="dialog-body">
-      <p id="stop-title" class="dialog-title">Stop Acyno?</p>
+      <p id="stop-title" class="dialog-title">Stop Asyno?</p>
       <p id="stop-desc" class="hint">The workspace will stop and this page will no longer work.</p>
       <p id="stop-error" class="result err" role="alert" hidden></p>
       <div class="dialog-actions">

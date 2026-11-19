@@ -5,8 +5,8 @@ package fake
 import (
 	"sync"
 
-	"acyno/internal/devices"
-	"acyno/internal/keys"
+	"asyno/internal/devices"
+	"asyno/internal/keys"
 )
 
 type Device struct {
