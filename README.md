@@ -52,3 +52,7 @@ Your button keeps its assignment even after you unplug it.
 ## Documentation
 
 For supported keys, troubleshooting, building from source, development and technical details, see [Documentation](docs/README.md).
+
+## Licence
+
+See [LICENSE](LICENSE).
