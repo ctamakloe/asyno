@@ -6,7 +6,7 @@
 |---|---|
 | Firmware and vendor configurator source | [TabbycatPie/CustomKeyboard](https://github.com/TabbycatPie/CustomKeyboard) commit `7ad821102fe3f35d77b810277e23e6dddd434197` (2026-07-25): `CustomKeyboard/usar/main.c`, `USB/usb.c`, `KeyBoardSetter/KeyboardSetter/Utils/customkeyboard.cpp` |
 | Reference tool | [`docs/reference/ch552key.c`](reference/ch552key.c), SHA-256 `968e4a99b52413adee4efad59447033bdd770740ab2a2a5fcbd7aca1d9bea623`. It programmed the real button before Asyno existed. |
-| Hardware | A button bought on Amazon that enumerates as `5131:2019`, reports no manufacturer or product string, and answers the version query with `01` ("v1"). |
+| Hardware | [A button bought on Amazon UK](https://www.amazon.co.uk/dp/B0FY3CHDKQ) (ASIN `B0FY3CHDKQ`) that enumerates as `5131:2019`, reports no manufacturer or product string, and answers the version query with `01` ("v1"). |
 
 The firmware actually flashed on the button can't be identified beyond that version
 reply; there is no build ID. What was verified against the device is the behaviour

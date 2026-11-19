@@ -36,7 +36,11 @@ file lock already works on any Unix. A Linux transport would most likely use
 
 | Device | USB ID | Notes |
 |---|---|---|
-| CH552-based single USB button (TabbycatPie/CustomKeyboard firmware protocol) | `5131:2019` | Tested on macOS 26 / Apple M5 (arm64). Cannot report its current key; Asyno shows the key it last set. |
+| CH552-based single USB button (TabbycatPie/CustomKeyboard firmware protocol) | `5131:2019` | Tested with [this button from Amazon UK](https://www.amazon.co.uk/dp/B0FY3CHDKQ) (ASIN `B0FY3CHDKQ`) on macOS 26 / Apple M5 (arm64). Cannot report its current key; Asyno shows the key it last set. |
+
+Other listings may ship the same hardware, but only the button above has been tested.
+With a different one, plug it in and run `asyno devices`: it lists a button only if it
+enumerates as `5131:2019`.
 
 v1 binds **one physical button to one keyboard key or one modifier** (left or right
 ⌘ Command, ⌥ Option, ⌃ Control or ⇧ Shift on its own). No macros, key combinations or
