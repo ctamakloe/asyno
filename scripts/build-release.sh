@@ -36,4 +36,5 @@ codesign --verify "$out/asyno"
 
 tar -C "$out" -czf "$out/asyno-$version-darwin-universal.tar.gz" asyno
 lipo -info "$out/asyno"
-shasum -a 256 "$out/asyno-$version-darwin-universal.tar.gz"
+tarball="asyno-$version-darwin-universal.tar.gz"
+(cd "$out" && shasum -a 256 "$tarball" | tee "$tarball.sha256")
