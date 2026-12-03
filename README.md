@@ -18,12 +18,36 @@ macOS: Apple Silicon tested. Intel build available but not yet verified. Linux a
 
 ## Install
 
-No release has been published yet, so build Asyno from source. You need Go 1.24+ and the Xcode Command Line Tools. From a checkout of this repository:
+Paste this into Terminal:
+
+```
+curl -fsSL https://raw.githubusercontent.com/ctamakloe/asyno/main/scripts/install.sh | sh
+```
+
+It downloads the latest release, checks it against its published checksum, and installs it to `/usr/local/bin/asyno`, asking for your password if needed. To install to `~/.local/bin` without `sudo`, end the command with `| PREFIX="$HOME/.local" sh` instead.
+
+Check it worked with `asyno version`. The command is `asyno`; older builds were called `acyno`.
+
+Downloading the file from the Releases page in a browser also works, but macOS will block it until you remove the quarantine flag: `xattr -d com.apple.quarantine asyno`. The command above avoids this.
+
+### Build from source
+
+You need Go 1.24+ (`brew install go`) and the Xcode Command Line Tools (`xcode-select --install`).
+
+```
+git clone https://github.com/ctamakloe/asyno.git
+cd asyno
+scripts/install.sh
+```
+
+Run from a checkout, the same script builds Asyno instead of downloading it. By hand:
 
 ```
 go build -o asyno ./cmd/asyno
 sudo install -m 0755 asyno /usr/local/bin/asyno
 ```
+
+See [Building and distribution](docs/building.md) for release builds.
 
 ## Use Asyno
 

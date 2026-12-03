@@ -5,7 +5,9 @@ macOS (IOKit, CoreFoundation, Security): no hidapi, libusb, Node or other runtim
 
 ## Building from source
 
-Needs Go 1.24+ and the Xcode Command Line Tools. From a checkout of this repository:
+Needs Go 1.24+ and the Xcode Command Line Tools. From a checkout of this repository,
+`scripts/install.sh` checks both, builds, and installs to `/usr/local/bin` (set
+`PREFIX="$HOME/.local"` to install to `~/.local/bin` without `sudo`). By hand:
 
 ```sh
 go build -o asyno ./cmd/asyno
@@ -20,10 +22,12 @@ A local build reports its version as `dev`; only the release script below stamps
 scripts/build-release.sh 0.1.0
 ```
 
-builds `dist/asyno`, a universal (arm64 + x86_64) binary, and a tarball with its
-SHA-256. Both architectures are built on one Mac: cgo cross-compiles through
-`clang -arch`, so no Intel machine or runner is needed. No release has been published
-yet. A tarball built this way installs with:
+builds `dist/asyno`, a universal (arm64 + x86_64) binary, a tarball, and the
+tarball's SHA-256 in a `.sha256` file. Both architectures are built on one Mac: cgo
+cross-compiles through `clang -arch`, so no Intel machine is needed. `dist/` is
+gitignored, so anything in it is a local build and may be stale; rerun the script
+rather than installing an old one. A tarball is a compressed archive, not the program:
+unpack it first, then install the `asyno` file inside:
 
 ```sh
 tar -xzf asyno-<version>-darwin-universal.tar.gz
@@ -36,6 +40,26 @@ the hardened runtime). Files downloaded with a browser are quarantined and need 
 Developer ID signature plus notarization (`xcrun notarytool submit` on the zipped
 binary; a bare executable can't be stapled). Homebrew formulas that build from source,
 or install a tarball fetched by `brew`, are not quarantined.
+
+## Publishing a release
+
+`.github/workflows/release.yml` publishes releases. Push a version tag:
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+On a GitHub macOS runner it runs the tests, then `scripts/build-release.sh 0.1.0`, and
+creates the GitHub release `v0.1.0` with the tarball and its `.sha256` attached. The
+binary is ad-hoc signed.
+
+The one-line installer in the README (`scripts/install.sh` piped from `curl`) resolves
+`releases/latest`, downloads that tarball, checks the checksum and installs it. Files
+fetched by `curl` aren't quarantined, so the ad-hoc signature is enough; a browser
+download needs `xattr -d com.apple.quarantine asyno` until releases are signed with a
+Developer ID and notarized. `ASYNO_VERSION=0.1.0` pins a release. For the installer and
+`releases/latest` to work for other people, the repository must be public.
 
 ## Homebrew (planned, not available)
 

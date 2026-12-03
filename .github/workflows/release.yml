@@ -1,0 +1,39 @@
+# Builds the universal macOS binary and publishes it as a GitHub release.
+#
+# Release a version by tagging it and pushing the tag:
+#   git tag v0.1.0 && git push origin v0.1.0
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write # create the release and upload its files
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Test
+        run: go test ./...
+
+      - name: Build
+        run: scripts/build-release.sh "${GITHUB_REF_NAME#v}"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" \
+            "dist/asyno-$version-darwin-universal.tar.gz" \
+            "dist/asyno-$version-darwin-universal.tar.gz.sha256" \
+            --title "Asyno $version" \
+            --generate-notes
